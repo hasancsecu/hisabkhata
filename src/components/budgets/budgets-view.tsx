@@ -29,7 +29,6 @@ import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { formatBDT, formatDigits } from "@/lib/currency";
 import type { BudgetItem } from "@/lib/data";
-import { getCurrentMonthDhakaISO } from "@/lib/timezone";
 import { BudgetDrawer } from "./budget-drawer";
 
 interface BudgetsViewProps {
@@ -89,7 +88,6 @@ export function BudgetsView({
           <Input
             type="month"
             className="w-40"
-            max={getCurrentMonthDhakaISO()}
             value={month}
             onChange={(e) => {
               const next = e.target.value;

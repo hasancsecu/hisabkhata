@@ -8,9 +8,9 @@ import {
   HandCoins,
   Loader2,
   Search,
+  X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { formatBDT } from "@/lib/currency";
 
 interface SearchResponse {
@@ -126,20 +126,42 @@ export function GlobalSearch({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
+      <DialogContent
+        hideCloseButton
+        className="top-[18%] -translate-y-0 max-w-lg gap-0 overflow-hidden p-0 shadow-2xl sm:top-1/2 sm:-translate-y-1/2"
+      >
         <DialogTitle className="sr-only">গ্লোবাল সার্চ</DialogTitle>
-        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 border-b border-border/80 bg-card px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <Input
+          <input
             autoFocus
+            type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="লেনদেন, ব্যক্তি, বিনিয়োগ বা পেজ খুঁজুন..."
-            className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+            className="h-8 min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0"
           />
           {loading && (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
           )}
+          {query && !loading && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="লেখা মুছুন"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="বন্ধ করুন"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-secondary/70 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            বন্ধ
+          </button>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-2">

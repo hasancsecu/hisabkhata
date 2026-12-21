@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select";
 import { minorToInputString } from "@/lib/currency";
 import type { BudgetItem } from "@/lib/data";
-import { getCurrentMonthDhakaISO } from "@/lib/timezone";
 import { budgetSchema, extractFieldErrors } from "@/lib/validators";
 
 interface BudgetDrawerProps {
@@ -144,13 +143,8 @@ export function BudgetDrawer({
             <Input
               id="budget-month"
               type="month"
-              max={getCurrentMonthDhakaISO()}
               value={targetMonth}
-              onChange={(e) => {
-                const max = getCurrentMonthDhakaISO();
-                const next = e.target.value;
-                setTargetMonth(next && next > max ? max : next);
-              }}
+              onChange={(e) => setTargetMonth(e.target.value)}
             />
           </div>
 

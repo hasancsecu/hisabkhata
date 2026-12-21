@@ -782,7 +782,7 @@ export interface BudgetItem {
 export async function getBudgetsData(userId: string, rawMonth?: string | null) {
   const currentMonth = getCurrentMonthDhakaISO();
   const validMonth =
-    rawMonth && /^\d{4}-\d{2}$/.test(rawMonth) && rawMonth <= currentMonth
+    rawMonth && /^\d{4}-\d{2}$/.test(rawMonth)
       ? rawMonth
       : currentMonth;
   const range = getDhakaPeriodRange("month", validMonth);
