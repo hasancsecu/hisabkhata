@@ -26,6 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
+import { enqueueOfflineEntry } from "@/lib/offline-queue";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 import { extractFieldErrors, transactionSchema } from "@/lib/validators";
 import { cn } from "@/lib/utils";
@@ -44,12 +45,14 @@ export interface EditableTransaction {
   occurredAt: string;
   note: string;
   categoryId: string | null;
+  accountId?: string | null;
 }
 
 interface TransactionDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categories: CategoryOption[];
+  accounts?: Array<{ id: string; name: string }>;
   defaultType?: TransactionType;
   editingTransaction?: EditableTransaction | null;
   onSuccess?: () => void;
@@ -59,6 +62,7 @@ export function TransactionDrawer({
   open,
   onOpenChange,
   categories,
+  accounts = [],
   defaultType = "EXPENSE",
   editingTransaction,
   onSuccess,
@@ -66,6 +70,7 @@ export function TransactionDrawer({
   const [type, setType] = React.useState<TransactionType>(defaultType);
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
+  const [accountId, setAccountId] = React.useState<string>("NONE");
   const [occurredAt, setOccurredAt] =
     React.useState<string>(getTodayDhakaISO());
   const [note, setNote] = React.useState("");
@@ -95,12 +100,14 @@ export function TransactionDrawer({
       setType(editingTransaction.type);
       setAmount(minorToInputString(editingTransaction.amountMinor));
       setCategoryId(editingTransaction.categoryId ?? "NONE");
+      setAccountId(editingTransaction.accountId ?? "NONE");
       setOccurredAt(toDhakaISODate(editingTransaction.occurredAt));
       setNote(editingTransaction.note ?? "");
     } else {
       setType(defaultType);
       setAmount("");
       setCategoryId("NONE");
+      setAccountId("NONE");
       setOccurredAt(getTodayDhakaISO());
       setNote("");
     }
@@ -160,18 +167,21 @@ export function TransactionDrawer({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
 
-    const clientCheck = transactionSchema.safeParse({
+    const payload = {
       id: editingTransaction?.id,
       type,
       amount,
       categoryId: categoryId === "NONE" ? null : categoryId,
+      accountId: accountId === "NONE" ? null : accountId,
       occurredAt,
       note,
-    });
+    };
+
+    const clientCheck = transactionSchema.safeParse(payload);
     if (!clientCheck.success) {
       const errs = extractFieldErrors(clientCheck.error);
       setFieldErrors(errs);
@@ -179,25 +189,65 @@ export function TransactionDrawer({
       return;
     }
 
-    startTransition(async () => {
-      const res = await saveTransactionAction({
-        id: editingTransaction?.id,
-        type,
-        amount,
-        categoryId: categoryId === "NONE" ? null : categoryId,
-        occurredAt,
-        note,
-      });
-
-      if (!res.ok) {
-        if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        toast.error(res.error);
-        return;
+    if (!editingTransaction && typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        await enqueueOfflineEntry({
+          kind: "TRANSACTION",
+          payload: {
+            type,
+            amount,
+            categoryId: payload.categoryId,
+            accountId: payload.accountId,
+            occurredAt,
+            note,
+          },
+        });
+        toast.success("অফলাইন কিউতে সংরক্ষিত হয়েছে — নেট ফিরলেই সিঙ্ক হবে");
+        onOpenChange(false);
+        onSuccess?.();
+      } catch {
+        toast.error("অফলাইন এন্ট্রি সংরক্ষণ করা যায়নি");
       }
+      return;
+    }
 
-      toast.success(res.message ?? "সংরক্ষিত হয়েছে");
-      onOpenChange(false);
-      onSuccess?.();
+    startTransition(async () => {
+      try {
+        const res = await saveTransactionAction(payload);
+
+        if (!res.ok) {
+          if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+          toast.error(res.error);
+          return;
+        }
+
+        toast.success(res.message ?? "সংরক্ষিত হয়েছে");
+        onOpenChange(false);
+        onSuccess?.();
+      } catch {
+        if (!editingTransaction) {
+          try {
+            await enqueueOfflineEntry({
+              kind: "TRANSACTION",
+              payload: {
+                type,
+                amount,
+                categoryId: payload.categoryId,
+                accountId: payload.accountId,
+                occurredAt,
+                note,
+              },
+            });
+            toast.success("সংযোগ বিচ্ছিন্ন — অফলাইন কিউতে রাখা হয়েছে");
+            onOpenChange(false);
+            onSuccess?.();
+            return;
+          } catch {
+            // Fall through
+          }
+        }
+        toast.error("লেনদেন সংরক্ষণ করতে সমস্যা হয়েছে");
+      }
     });
   };
 
@@ -383,6 +433,26 @@ export function TransactionDrawer({
               </p>
             )}
           </div>
+
+          {/* Account / Wallet (optional) */}
+          {accounts.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="tx-account">ওয়ালেট / অ্যাকাউন্ট (ঐচ্ছিক)</Label>
+              <Select value={accountId} onValueChange={setAccountId}>
+                <SelectTrigger id="tx-account">
+                  <SelectValue placeholder="নির্দিষ্ট নয়" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">নির্দিষ্ট নয়</SelectItem>
+                  {accounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Date */}
           <div className="space-y-1.5">

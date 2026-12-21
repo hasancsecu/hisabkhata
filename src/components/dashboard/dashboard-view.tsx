@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
@@ -41,7 +42,7 @@ import {
   DUE_DIRECTION_SHORT_LABELS,
   DUE_STATUS_SHORT_LABELS,
 } from "@/lib/constants";
-import { formatBDT, formatBDTCompact } from "@/lib/currency";
+import { formatBDT, formatBDTCompact, formatDigits } from "@/lib/currency";
 import {
   formatDhakaDate,
   formatDhakaDateShort,
@@ -138,6 +139,29 @@ export function DashboardView({
           </Button>
         </div>
       </div>
+
+      {/* Budget Alert Strip */}
+      {data.budgetAlerts && data.budgetAlerts.length > 0 && (
+        <Link
+          href="/budgets"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-50/80 px-4 py-3 text-sm transition-colors hover:bg-amber-100/80 dark:border-amber-500/30 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="truncate font-medium text-amber-900 dark:text-amber-200">
+              বাজেট সতর্কতা:{" "}
+              {data.budgetAlerts
+                .slice(0, 2)
+                .map(
+                  (a) =>
+                    `${a.categoryName} (${formatDigits(a.percent, useBengaliDigits)}%)`
+                )
+                .join(", ")}
+            </span>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+        </Link>
+      )}
 
       {/* 6 Core KPI Cards — 2 columns compact grid on mobile, 3 on desktop */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">

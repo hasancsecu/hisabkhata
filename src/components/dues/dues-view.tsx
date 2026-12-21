@@ -8,6 +8,9 @@ import {
   ChevronDown,
   ChevronUp,
   HandCoins,
+  Mail,
+  MessageCircle,
+  MessageSquare,
   Pencil,
   Phone,
   Plus,
@@ -15,7 +18,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteDuePaymentAction, deleteDueRecordAction } from "@/actions/dues";
+import {
+  deleteDuePaymentAction,
+  deleteDueRecordAction,
+  sendDueRemindersEmailAction,
+} from "@/actions/dues";
 import { useQuickAdd } from "@/components/layout/quick-add-context";
 import {
   AlertDialog,
@@ -86,6 +93,29 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
     payment: DuePaymentItem;
   } | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
+  const [isEmailing, startEmail] = React.useTransition();
+
+  const handleSendAllReminders = () => {
+    startEmail(async () => {
+      const res = await sendDueRemindersEmailAction();
+      if (!res.ok) toast.error(res.error);
+      else toast.success(res.message ?? "ইমেইল রিমাইন্ডার পাঠানো হয়েছে");
+    });
+  };
+
+  const buildReminderText = (due: DueRecordItem) => {
+    const amountText = formatBDT(due.remainingMinor, useBengaliDigits);
+    return due.direction === "RECEIVABLE"
+      ? `আসসালামু আলাইকুম ${due.counterpartyName}, হিসাবখাতার তথ্য অনুযায়ী আপনার কাছে আমার ${amountText} পাওনা রয়েছে। সুবিধামতো পরিশোধ করার অনুরোধ রইল।`
+      : `আসসালামু আলাইকুম ${due.counterpartyName}, আপনার কাছে আমার ${amountText} দেনা রয়েছে। ইনশাআল্লাহ শীঘ্রই পরিশোধ করব।`;
+  };
+
+  const normalizeBdPhone = (phone: string) => {
+    const digits = phone.replace(/[^0-9]/g, "");
+    if (digits.startsWith("880")) return digits;
+    if (digits.startsWith("01")) return `88${digits}`;
+    return digits;
+  };
 
   const filteredItems = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -160,10 +190,20 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
             পাওনা-দেনা ও কিস্তিতে পরিশোধের সম্পূর্ণ হিসাব
           </p>
         </div>
-        <Button onClick={() => openDueDrawer({ direction: tab })}>
-          <Plus className="h-4 w-4" />
-          <span>{tab === "RECEIVABLE" ? "নতুন পাওনা" : "নতুন দেনা"}</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleSendAllReminders}
+            disabled={isEmailing}
+          >
+            <Mail className="h-4 w-4" />
+            <span>{isEmailing ? "পাঠানো হচ্ছে..." : "ইমেইল রিমাইন্ডার"}</span>
+          </Button>
+          <Button onClick={() => openDueDrawer({ direction: tab })}>
+            <Plus className="h-4 w-4" />
+            <span>{tab === "RECEIVABLE" ? "নতুন পাওনা" : "নতুন দেনা"}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Summary Banner */}
@@ -422,6 +462,40 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                     </div>
 
                     <div className="flex items-center gap-1">
+                      {due.status !== "SETTLED" && due.counterpartyPhone && (
+                        <>
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                            aria-label="WhatsApp রিমাইন্ডার"
+                            title="WhatsApp রিমাইন্ডার"
+                          >
+                            <a
+                              href={`https://wa.me/${normalizeBdPhone(due.counterpartyPhone)}?text=${encodeURIComponent(buildReminderText(due))}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <MessageCircle className="h-4 w-4" />
+                            </a>
+                          </Button>
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
+                            aria-label="SMS রিমাইন্ডার"
+                            title="SMS রিমাইন্ডার"
+                          >
+                            <a
+                              href={`sms:${due.counterpartyPhone}?body=${encodeURIComponent(buildReminderText(due))}`}
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        </>
+                      )}
                       <Button
                         variant="ghost"
                         size="icon"

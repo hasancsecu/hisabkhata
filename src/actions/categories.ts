@@ -124,13 +124,28 @@ export async function deleteCategoryAction(categoryId: string): Promise<ActionRe
   const user = await requireUser();
 
   try {
-    const deleted = await prisma.category.deleteMany({
+    const category = await prisma.category.findFirst({
       where: { id: categoryId, userId: user.id },
+      select: { id: true },
     });
 
-    if (deleted.count === 0) {
+    if (!category) {
       return { ok: false, error: "ক্যাটাগরি খুঁজে পাওয়া যায়নি" };
     }
+
+    const budgetCount = await prisma.budget.count({
+      where: { userId: user.id, categoryId: category.id },
+    });
+
+    if (budgetCount > 0) {
+      return {
+        ok: false,
+        error:
+          "এই ক্যাটাগরিতে মাসিক বাজেট সংরক্ষিত আছে। ডেটা নিরাপদ রাখতে আগে সংশ্লিষ্ট বাজেটটি মুছে ফেলুন।",
+      };
+    }
+
+    await prisma.category.delete({ where: { id: category.id } });
 
     revalidatePath("/", "layout");
     return { ok: true, message: "ক্যাটাগরি মুছে ফেলা হয়েছে" };

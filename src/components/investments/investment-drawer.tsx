@@ -25,6 +25,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
+import { enqueueOfflineEntry } from "@/lib/offline-queue";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 import { extractFieldErrors, investmentSchema } from "@/lib/validators";
 
@@ -37,6 +38,7 @@ export interface InvestmentCategoryOption {
 export interface EditableInvestment {
   id: string;
   categoryId: string | null;
+  accountId?: string | null;
   name: string;
   institution: string | null;
   amountMinor: number;
@@ -48,6 +50,7 @@ interface InvestmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   investmentCategories: InvestmentCategoryOption[];
+  accounts?: Array<{ id: string; name: string }>;
   editingInvestment?: EditableInvestment | null;
   onSuccess?: () => void;
 }
@@ -56,10 +59,12 @@ export function InvestmentDrawer({
   open,
   onOpenChange,
   investmentCategories,
+  accounts = [],
   editingInvestment,
   onSuccess,
 }: InvestmentDrawerProps) {
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
+  const [accountId, setAccountId] = React.useState<string>("NONE");
   const [name, setName] = React.useState("");
   const [institution, setInstitution] = React.useState("");
   const [amount, setAmount] = React.useState("");
@@ -89,6 +94,7 @@ export function InvestmentDrawer({
     setNewCatError(null);
     if (editingInvestment) {
       setCategoryId(editingInvestment.categoryId ?? "NONE");
+      setAccountId(editingInvestment.accountId ?? "NONE");
       setName(editingInvestment.name);
       setInstitution(editingInvestment.institution ?? "");
       setAmount(minorToInputString(editingInvestment.amountMinor));
@@ -96,6 +102,7 @@ export function InvestmentDrawer({
       setNote(editingInvestment.note ?? "");
     } else {
       setCategoryId("NONE");
+      setAccountId("NONE");
       setName("");
       setInstitution("");
       setAmount("");
@@ -140,19 +147,22 @@ export function InvestmentDrawer({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
 
-    const clientCheck = investmentSchema.safeParse({
+    const payload = {
       id: editingInvestment?.id,
       categoryId: categoryId === "NONE" ? null : categoryId,
+      accountId: accountId === "NONE" ? null : accountId,
       name,
       institution: institution || null,
       amount,
       investedAt,
       note,
-    });
+    };
+
+    const clientCheck = investmentSchema.safeParse(payload);
     if (!clientCheck.success) {
       const errs = extractFieldErrors(clientCheck.error);
       setFieldErrors(errs);
@@ -160,26 +170,67 @@ export function InvestmentDrawer({
       return;
     }
 
-    startTransition(async () => {
-      const res = await saveInvestmentAction({
-        id: editingInvestment?.id,
-        categoryId: categoryId === "NONE" ? null : categoryId,
-        name,
-        institution: institution || null,
-        amount,
-        investedAt,
-        note,
-      });
-
-      if (!res.ok) {
-        if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        toast.error(res.error);
-        return;
+    if (!editingInvestment && typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        await enqueueOfflineEntry({
+          kind: "INVESTMENT",
+          payload: {
+            categoryId: payload.categoryId,
+            accountId: payload.accountId,
+            name,
+            institution: payload.institution,
+            amount,
+            investedAt,
+            note,
+          },
+        });
+        toast.success("অফলাইন কিউতে সংরক্ষিত হয়েছে — নেট ফিরলেই সিঙ্ক হবে");
+        onOpenChange(false);
+        onSuccess?.();
+      } catch {
+        toast.error("অফলাইন এন্ট্রি সংরক্ষণ করা যায়নি");
       }
+      return;
+    }
 
-      toast.success(res.message ?? "সংরক্ষিত হয়েছে");
-      onOpenChange(false);
-      onSuccess?.();
+    startTransition(async () => {
+      try {
+        const res = await saveInvestmentAction(payload);
+
+        if (!res.ok) {
+          if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+          toast.error(res.error);
+          return;
+        }
+
+        toast.success(res.message ?? "সংরক্ষিত হয়েছে");
+        onOpenChange(false);
+        onSuccess?.();
+      } catch {
+        if (!editingInvestment) {
+          try {
+            await enqueueOfflineEntry({
+              kind: "INVESTMENT",
+              payload: {
+                categoryId: payload.categoryId,
+                accountId: payload.accountId,
+                name,
+                institution: payload.institution,
+                amount,
+                investedAt,
+                note,
+              },
+            });
+            toast.success("সংযোগ বিচ্ছিন্ন — অফলাইন কিউতে রাখা হয়েছে");
+            onOpenChange(false);
+            onSuccess?.();
+            return;
+          } catch {
+            // Fall through
+          }
+        }
+        toast.error("বিনিয়োগ সংরক্ষণ করতে সমস্যা হয়েছে");
+      }
     });
   };
 
@@ -368,6 +419,26 @@ export function InvestmentDrawer({
               </p>
             )}
           </div>
+
+          {/* Account / Wallet (optional) */}
+          {accounts.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="inv-account">উৎস ওয়ালেট / অ্যাকাউন্ট (ঐচ্ছিক)</Label>
+              <Select value={accountId} onValueChange={setAccountId}>
+                <SelectTrigger id="inv-account">
+                  <SelectValue placeholder="নির্দিষ্ট নয়" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">নির্দিষ্ট নয়</SelectItem>
+                  {accounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="inv-date">জমার তারিখ</Label>

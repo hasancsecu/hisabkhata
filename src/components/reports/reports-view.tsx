@@ -30,7 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { ReportData } from "@/lib/data";
+import type { NetWorthPoint, ReportData } from "@/lib/data";
 import { REPORT_MODE_LABELS } from "@/lib/constants";
 import { formatBDT, formatDigits } from "@/lib/currency";
 import {
@@ -53,14 +53,20 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { NetWorthChart } from "./net-worth-chart";
 import { ReportCharts } from "./report-charts";
 
 interface ReportsViewProps {
   data: ReportData;
+  netWorthSeries?: NetWorthPoint[];
   useBengaliDigits: boolean;
 }
 
-export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
+export function ReportsView({
+  data,
+  netWorthSeries = [],
+  useBengaliDigits,
+}: ReportsViewProps) {
   const router = useRouter();
   const { openTransactionDrawer } = useQuickAdd();
   const [page, setPage] = React.useState(1);
@@ -364,6 +370,11 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
 
       {/* Charts */}
       <ReportCharts data={data} useBengaliDigits={useBengaliDigits} />
+
+      {/* Net Worth Monthly Growth Chart */}
+      {netWorthSeries.length > 0 && (
+        <NetWorthChart data={netWorthSeries} useBengaliDigits={useBengaliDigits} />
+      )}
 
       {/* Period Transactions List */}
       <Card ref={listTopRef} className="scroll-mt-20">

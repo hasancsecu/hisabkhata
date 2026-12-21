@@ -6,36 +6,64 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  ChartNoAxesCombined,
+  Grid2x2,
   HandCoins,
   LayoutDashboard,
   LogOut,
-  ChartNoAxesCombined,
   PanelLeftClose,
   PanelLeftOpen,
+  PieChart,
   Plus,
+  Repeat,
+  Scale,
+  Search,
   Settings,
+  Target,
   Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
+import { OfflineSyncPill } from "@/components/pwa/offline-sync-pill";
 import { InstallAppBanner } from "@/components/pwa/pwa-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
 import type { InvestmentCategoryOption } from "@/components/investments/investment-drawer";
+import { GlobalSearch } from "./global-search";
 import { QuickAddProvider, useQuickAdd } from "./quick-add-context";
 
-const NAV_ITEMS = [
+const PRIMARY_NAV_ITEMS = [
   { href: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
   { href: "/transactions", label: "লেনদেন", icon: ArrowLeftRight },
   { href: "/dues", label: "বাকি/দেনা", icon: HandCoins },
   { href: "/investments", label: "বিনিয়োগ", icon: ChartNoAxesCombined },
   { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
+] as const;
+
+const TOOLS_NAV_ITEMS = [
+  { href: "/wallets", label: "ওয়ালেট", icon: Wallet },
+  { href: "/budgets", label: "বাজেট", icon: PieChart },
+  { href: "/recurring", label: "পুনরাবৃত্ত", icon: Repeat },
+  { href: "/goals", label: "লক্ষ্যমাত্রা", icon: Target },
+  { href: "/zakat", label: "যাকাত", icon: Scale },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ] as const;
 
-const MOBILE_NAV_ITEMS = NAV_ITEMS.slice(0, 5);
+const ALL_NAV_ITEMS = [...PRIMARY_NAV_ITEMS, ...TOOLS_NAV_ITEMS];
+const MOBILE_PRIMARY_ITEMS = PRIMARY_NAV_ITEMS.slice(0, 4);
+const MOBILE_MORE_ITEMS = [
+  { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
+  ...TOOLS_NAV_ITEMS,
+];
 
 interface AppShellUser {
   id: string;
@@ -54,11 +82,14 @@ function ShellInner({
   const pathname = usePathname();
   const { openChooser } = useQuickAdd();
   const [collapsed, setCollapsed] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const activeNav = NAV_ITEMS.find((n) => isActive(n.href)) ?? NAV_ITEMS[0];
+  const activeNav = ALL_NAV_ITEMS.find((n) => isActive(n.href)) ?? PRIMARY_NAV_ITEMS[0];
+  const isMoreActive = MOBILE_MORE_ITEMS.some((n) => isActive(n.href));
   const userInitial = (user.name.trim().charAt(0) || "হ").toUpperCase();
 
   return (
@@ -117,8 +148,8 @@ function ShellInner({
           </Button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-2.5 py-4" aria-label="প্রধান মেনু">
-          {NAV_ITEMS.map((item) => {
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="প্রধান মেনু">
+          {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -139,6 +170,37 @@ function ShellInner({
               </Link>
             );
           })}
+
+          <div className="pt-3">
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[11px] font-semibold text-muted-foreground/80">
+                পরিকল্পনা ও টুলস
+              </p>
+            )}
+            <div className="space-y-1">
+              {TOOLS_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={collapsed ? item.label : undefined}
+                    className={cn(
+                      "flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                      collapsed && "justify-center px-0",
+                      active
+                        ? "bg-accent text-accent-foreground font-semibold"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px] shrink-0" />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </nav>
 
         <div className="border-t border-border p-3 space-y-2">
@@ -193,6 +255,19 @@ function ShellInner({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <OfflineSyncPill useBengaliDigits={user.useBengaliDigits} />
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setSearchOpen(true)}
+              aria-label="খুঁজুন (Ctrl+K)"
+              title="খুঁজুন (Ctrl+K)"
+              className="h-10 w-10 rounded-full border-border/80 bg-secondary/70 hover:bg-secondary dark:bg-[#171c25] dark:border-[#262f3e]"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+
             <Button
               variant="default"
               size="sm"
@@ -247,7 +322,7 @@ function ShellInner({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md dark:bg-[#0e1218]/95 pb-safe md:hidden"
       >
         <div className="grid grid-cols-5">
-          {MOBILE_NAV_ITEMS.map((item) => {
+          {MOBILE_PRIMARY_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -273,8 +348,69 @@ function ShellInner({
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={cn(
+              "flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
+              isMoreActive
+                ? "text-primary font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
+                isMoreActive && "bg-accent text-accent-foreground"
+              )}
+            >
+              <Grid2x2 className="h-[18px] w-[18px]" />
+            </span>
+            <span className="truncate max-w-full leading-tight">আরও</span>
+          </button>
         </div>
       </nav>
+
+      {/* Mobile "আরও" Sheet */}
+      <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>পরিকল্পনা ও আরও টুলস</DrawerTitle>
+            <DrawerDescription>সব পেজ ও ক্যালকুলেটর এখানে পাবেন</DrawerDescription>
+          </DrawerHeader>
+          <div className="grid grid-cols-3 gap-2.5 px-4 pb-6 pt-2">
+            {MOBILE_MORE_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMoreOpen(false)}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center transition-colors",
+                    active
+                      ? "border-primary/50 bg-accent text-accent-foreground"
+                      : "border-border bg-secondary/40 hover:bg-secondary"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span className="text-xs font-semibold leading-snug">
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      {/* Global Search Dialog (Cmd/Ctrl + K) */}
+      <GlobalSearch
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        useBengaliDigits={user.useBengaliDigits}
+      />
     </div>
   );
 }
@@ -283,17 +419,20 @@ export function AppShell({
   user,
   categories,
   investmentCategories,
+  accounts = [],
   children,
 }: {
   user: AppShellUser;
   categories: CategoryOption[];
   investmentCategories: InvestmentCategoryOption[];
+  accounts?: Array<{ id: string; name: string }>;
   children: React.ReactNode;
 }) {
   return (
     <QuickAddProvider
       categories={categories}
       investmentCategories={investmentCategories}
+      accounts={accounts}
       useBengaliDigits={user.useBengaliDigits}
     >
       <ShellInner user={user}>{children}</ShellInner>

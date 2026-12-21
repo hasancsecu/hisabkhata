@@ -5,7 +5,12 @@ import type { DueStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { formatBDT } from "@/lib/currency";
-import { parseDhakaDateInput } from "@/lib/timezone";
+import { sendDueReminderEmail } from "@/lib/mail";
+import {
+  formatDhakaDate,
+  isOverdueInDhaka,
+  parseDhakaDateInput,
+} from "@/lib/timezone";
 import {
   duePaymentSchema,
   dueRecordSchema,
@@ -310,5 +315,54 @@ export async function deleteDuePaymentAction(paymentId: string): Promise<ActionR
   } catch (err) {
     console.error("deleteDuePaymentAction error:", err);
     return { ok: false, error: "পরিশোধের এন্ট্রি মোছা যায়নি" };
+  }
+}
+
+export async function sendDueRemindersEmailAction(
+  dueRecordId?: string
+): Promise<ActionResult> {
+  const user = await requireUser();
+
+  try {
+    const records = await prisma.dueRecord.findMany({
+      where: {
+        userId: user.id,
+        status: { in: ["OPEN", "PARTIAL"] },
+        ...(dueRecordId ? { id: dueRecordId } : {}),
+      },
+      orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
+    });
+
+    if (records.length === 0) {
+      return { ok: false, error: "কোনো চলমান বাকি/দেনা পাওয়া যায়নি" };
+    }
+
+    await sendDueReminderEmail({
+      to: user.email,
+      name: user.name,
+      dues: records.map((r) => {
+        const remaining = Math.max(0, r.principalMinor - r.settledMinor);
+        return {
+          counterpartyName: r.counterpartyName,
+          direction: r.direction,
+          remainingFormatted: formatBDT(remaining, user.useBengaliDigits),
+          dueDateLabel: r.dueDate
+            ? formatDhakaDate(r.dueDate, user.useBengaliDigits)
+            : "তারিখ নির্ধারিত নয়",
+          overdue: isOverdueInDhaka(r.dueDate),
+        };
+      }),
+    });
+
+    return {
+      ok: true,
+      message: `আপনার ইমেইলে (${user.email}) বাকি ও দেনার রিমাইন্ডার পাঠানো হয়েছে`,
+    };
+  } catch (err) {
+    console.error("sendDueRemindersEmailAction error:", err);
+    return {
+      ok: false,
+      error: "ইমেইল রিমাইন্ডার পাঠানো যায়নি। মেইল সার্ভার কনফিগারেশন যাচাই করুন।",
+    };
   }
 }

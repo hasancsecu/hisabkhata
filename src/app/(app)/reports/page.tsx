@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getReportData } from "@/lib/data";
+import { getNetWorthSeries, getReportData } from "@/lib/data";
 import type { ReportMode } from "@/lib/timezone";
 import { ReportsView } from "@/components/reports/reports-view";
 
@@ -21,7 +21,16 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       ? params.mode
       : "month";
 
-  const data = await getReportData(user.id, mode, params.value, user.useBengaliDigits);
+  const [data, netWorthSeries] = await Promise.all([
+    getReportData(user.id, mode, params.value, user.useBengaliDigits),
+    getNetWorthSeries(user.id, user.useBengaliDigits),
+  ]);
 
-  return <ReportsView data={data} useBengaliDigits={user.useBengaliDigits} />;
+  return (
+    <ReportsView
+      data={data}
+      netWorthSeries={netWorthSeries}
+      useBengaliDigits={user.useBengaliDigits}
+    />
+  );
 }

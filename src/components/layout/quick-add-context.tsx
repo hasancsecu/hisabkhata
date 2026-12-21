@@ -65,11 +65,13 @@ export function QuickAddProvider({
   children,
   categories,
   investmentCategories,
+  accounts = [],
   useBengaliDigits,
 }: {
   children: React.ReactNode;
   categories: CategoryOption[];
   investmentCategories: InvestmentCategoryOption[];
+  accounts?: Array<{ id: string; name: string }>;
   useBengaliDigits: boolean;
 }) {
   const [chooserOpen, setChooserOpen] = React.useState(false);
@@ -252,6 +254,7 @@ export function QuickAddProvider({
         open={txOpen}
         onOpenChange={setTxOpen}
         categories={categories}
+        accounts={accounts}
         defaultType={txDefaultType}
         editingTransaction={editingTx}
       />
@@ -276,6 +279,7 @@ export function QuickAddProvider({
         open={invOpen}
         onOpenChange={setInvOpen}
         investmentCategories={investmentCategories}
+        accounts={accounts}
         editingInvestment={editingInv}
       />
     </QuickAddContext.Provider>

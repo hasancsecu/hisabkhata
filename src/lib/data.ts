@@ -1,4 +1,10 @@
-import type { DueDirection, DueStatus, TransactionType } from "@prisma/client";
+import type {
+  AccountType,
+  DueDirection,
+  DueStatus,
+  RecurringKind,
+  TransactionType,
+} from "@prisma/client";
 import { prisma } from "./prisma";
 import { formatDigits } from "./currency";
 import {
@@ -7,8 +13,22 @@ import {
   getDaysInMonth,
   getDhakaDateParts,
   getDhakaPeriodRange,
+  shiftPeriodValue,
   type ReportMode,
 } from "./timezone";
+
+export async function getUserAccounts(userId: string) {
+  return prisma.account.findMany({
+    where: { userId, isArchived: false },
+    orderBy: [{ createdAt: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      type: true,
+      openingBalanceMinor: true,
+    },
+  });
+}
 
 export async function getUserCategories(userId: string) {
   return prisma.category.findMany({
@@ -79,6 +99,14 @@ export interface DashboardSummary {
     incomeMinor: number;
     expenseMinor: number;
   }>;
+  budgetAlerts: Array<{
+    id: string;
+    categoryName: string;
+    percent: number;
+    status: "WARNING" | "OVER";
+    spentMinor: number;
+    limitMinor: number;
+  }>;
 }
 
 export async function getDashboardData(
@@ -104,6 +132,8 @@ export async function getDashboardData(
     last7Tx,
     allInvestAgg,
     monthInvestAgg,
+    currentBudgets,
+    monthExpenseByCat,
   ] = await Promise.all([
     prisma.transaction.groupBy({
       by: ["type"],
@@ -168,6 +198,23 @@ export async function getDashboardData(
           gte: currentMonthRange.startUtc,
           lt: currentMonthRange.endUtc,
         },
+      },
+      _sum: { amountMinor: true },
+    }),
+    prisma.budget.findMany({
+      where: { userId, month: currentMonthRange.value },
+      include: { category: { select: { name: true } } },
+    }),
+    prisma.transaction.groupBy({
+      by: ["categoryId"],
+      where: {
+        userId,
+        type: "EXPENSE",
+        occurredAt: {
+          gte: currentMonthRange.startUtc,
+          lt: currentMonthRange.endUtc,
+        },
+        categoryId: { not: null },
       },
       _sum: { amountMinor: true },
     }),
@@ -239,6 +286,29 @@ export async function getDashboardData(
     monthIncomeMinor - monthExpenseMinor - monthInvestmentMinor;
   const totalWealthMinor = totalIncomeMinor - totalExpenseMinor;
 
+  const spentByCat = new Map<string, number>();
+  for (const row of monthExpenseByCat) {
+    if (row.categoryId) {
+      spentByCat.set(row.categoryId, Number(row._sum.amountMinor ?? 0));
+    }
+  }
+
+  const budgetAlerts = currentBudgets
+    .map((b) => {
+      const spentMinor = spentByCat.get(b.categoryId) ?? 0;
+      const percent = b.limitMinor > 0 ? Math.round((spentMinor / b.limitMinor) * 100) : 0;
+      return {
+        id: b.id,
+        categoryName: b.category.name,
+        percent,
+        status: (percent >= 100 ? "OVER" : "WARNING") as "WARNING" | "OVER",
+        spentMinor,
+        limitMinor: b.limitMinor,
+      };
+    })
+    .filter((b) => b.percent >= 80)
+    .sort((a, b) => b.percent - a.percent);
+
   return {
     totalIncomeMinor,
     totalExpenseMinor,
@@ -276,6 +346,7 @@ export async function getDashboardData(
       status: d.status,
     })),
     last7DaysChart,
+    budgetAlerts,
   };
 }
 
@@ -318,6 +389,7 @@ export async function getTransactionsList(userId: string, filters: TransactionLi
     orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
     include: {
       category: { select: { id: true, name: true, color: true } },
+      account: { select: { id: true, name: true } },
     },
     take: 2000,
   });
@@ -339,6 +411,8 @@ export async function getTransactionsList(userId: string, filters: TransactionLi
       categoryId: r.categoryId,
       categoryName: r.category?.name ?? null,
       categoryColor: r.category?.color ?? null,
+      accountId: r.accountId,
+      accountName: r.account?.name ?? null,
     })),
     summary: {
       incomeMinor,
@@ -646,6 +720,8 @@ export interface InvestmentItem {
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
+  accountId: string | null;
+  accountName: string | null;
   name: string;
   institution: string | null;
   amountMinor: number;
@@ -661,6 +737,7 @@ export async function getInvestmentsList(userId: string) {
     orderBy: [{ investedAt: "desc" }, { createdAt: "desc" }],
     include: {
       category: { select: { id: true, name: true, color: true } },
+      account: { select: { id: true, name: true } },
     },
     take: 2000,
   });
@@ -695,6 +772,8 @@ export async function getInvestmentsList(userId: string) {
       categoryId: r.categoryId,
       categoryName: r.category?.name ?? null,
       categoryColor: r.category?.color ?? null,
+      accountId: r.accountId,
+      accountName: r.account?.name ?? null,
       name: r.name,
       institution: r.institution,
       amountMinor: r.amountMinor,
@@ -707,5 +786,447 @@ export async function getInvestmentsList(userId: string) {
       count: rows.length,
       byCategory,
     },
+  };
+}
+
+export interface WalletAccountItem {
+  id: string;
+  name: string;
+  type: AccountType;
+  openingBalanceMinor: number;
+  incomeMinor: number;
+  expenseMinor: number;
+  investmentMinor: number;
+  transfersInMinor: number;
+  transfersOutMinor: number;
+  balanceMinor: number;
+  transferCount: number;
+}
+
+export interface AccountTransferItem {
+  id: string;
+  fromAccountId: string;
+  fromAccountName: string;
+  toAccountId: string;
+  toAccountName: string;
+  amountMinor: number;
+  transferredAt: string;
+  note: string;
+}
+
+export async function getWalletsData(userId: string) {
+  const [accounts, txAgg, invAgg, transfers] = await Promise.all([
+    prisma.account.findMany({
+      where: { userId, isArchived: false },
+      orderBy: [{ createdAt: "asc" }],
+    }),
+    prisma.transaction.groupBy({
+      by: ["accountId", "type"],
+      where: { userId, accountId: { not: null } },
+      _sum: { amountMinor: true },
+    }),
+    prisma.investment.groupBy({
+      by: ["accountId"],
+      where: { userId, accountId: { not: null } },
+      _sum: { amountMinor: true },
+    }),
+    prisma.accountTransfer.findMany({
+      where: { userId },
+      orderBy: [{ transferredAt: "desc" }, { createdAt: "desc" }],
+      include: {
+        fromAccount: { select: { name: true } },
+        toAccount: { select: { name: true } },
+      },
+      take: 500,
+    }),
+  ]);
+
+  const incomeMap = new Map<string, number>();
+  const expenseMap = new Map<string, number>();
+  for (const row of txAgg) {
+    if (!row.accountId) continue;
+    const val = Number(row._sum.amountMinor ?? 0);
+    if (row.type === "INCOME") incomeMap.set(row.accountId, val);
+    else expenseMap.set(row.accountId, val);
+  }
+
+  const invMap = new Map<string, number>();
+  for (const row of invAgg) {
+    if (!row.accountId) continue;
+    invMap.set(row.accountId, Number(row._sum.amountMinor ?? 0));
+  }
+
+  const tInMap = new Map<string, number>();
+  const tOutMap = new Map<string, number>();
+  const tCountMap = new Map<string, number>();
+  for (const t of transfers) {
+    tOutMap.set(t.fromAccountId, (tOutMap.get(t.fromAccountId) ?? 0) + t.amountMinor);
+    tInMap.set(t.toAccountId, (tInMap.get(t.toAccountId) ?? 0) + t.amountMinor);
+    tCountMap.set(t.fromAccountId, (tCountMap.get(t.fromAccountId) ?? 0) + 1);
+    tCountMap.set(t.toAccountId, (tCountMap.get(t.toAccountId) ?? 0) + 1);
+  }
+
+  const items: WalletAccountItem[] = accounts.map((acc) => {
+    const incomeMinor = incomeMap.get(acc.id) ?? 0;
+    const expenseMinor = expenseMap.get(acc.id) ?? 0;
+    const investmentMinor = invMap.get(acc.id) ?? 0;
+    const transfersInMinor = tInMap.get(acc.id) ?? 0;
+    const transfersOutMinor = tOutMap.get(acc.id) ?? 0;
+    const balanceMinor =
+      acc.openingBalanceMinor +
+      incomeMinor -
+      expenseMinor -
+      investmentMinor +
+      transfersInMinor -
+      transfersOutMinor;
+
+    return {
+      id: acc.id,
+      name: acc.name,
+      type: acc.type,
+      openingBalanceMinor: acc.openingBalanceMinor,
+      incomeMinor,
+      expenseMinor,
+      investmentMinor,
+      transfersInMinor,
+      transfersOutMinor,
+      balanceMinor,
+      transferCount: tCountMap.get(acc.id) ?? 0,
+    };
+  });
+
+  const totalBalanceMinor = items.reduce((sum, a) => sum + a.balanceMinor, 0);
+
+  return {
+    accounts: items,
+    totalBalanceMinor,
+    transfers: transfers.map((t) => ({
+      id: t.id,
+      fromAccountId: t.fromAccountId,
+      fromAccountName: t.fromAccount.name,
+      toAccountId: t.toAccountId,
+      toAccountName: t.toAccount.name,
+      amountMinor: t.amountMinor,
+      transferredAt: t.transferredAt.toISOString(),
+      note: t.note,
+    })),
+  };
+}
+
+export interface BudgetItem {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  month: string;
+  limitMinor: number;
+  spentMinor: number;
+  remainingMinor: number;
+  percent: number;
+  status: "OK" | "WARNING" | "OVER";
+}
+
+export async function getBudgetsData(userId: string, rawMonth?: string | null) {
+  const currentMonth = getCurrentMonthDhakaISO();
+  const validMonth =
+    rawMonth && /^\d{4}-\d{2}$/.test(rawMonth) && rawMonth <= currentMonth
+      ? rawMonth
+      : currentMonth;
+  const range = getDhakaPeriodRange("month", validMonth);
+
+  const [budgets, spentAgg, expenseCategories] = await Promise.all([
+    prisma.budget.findMany({
+      where: { userId, month: validMonth },
+      include: { category: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.transaction.groupBy({
+      by: ["categoryId"],
+      where: {
+        userId,
+        type: "EXPENSE",
+        occurredAt: { gte: range.startUtc, lt: range.endUtc },
+        categoryId: { not: null },
+      },
+      _sum: { amountMinor: true },
+    }),
+    prisma.category.findMany({
+      where: { userId, type: "EXPENSE" },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, color: true },
+    }),
+  ]);
+
+  const spentMap = new Map<string, number>();
+  for (const row of spentAgg) {
+    if (row.categoryId) {
+      spentMap.set(row.categoryId, Number(row._sum.amountMinor ?? 0));
+    }
+  }
+
+  const items: BudgetItem[] = budgets.map((b) => {
+    const spentMinor = spentMap.get(b.categoryId) ?? 0;
+    const remainingMinor = b.limitMinor - spentMinor;
+    const percent = b.limitMinor > 0 ? Math.round((spentMinor / b.limitMinor) * 100) : 0;
+    const status = percent >= 100 ? "OVER" : percent >= 80 ? "WARNING" : "OK";
+    return {
+      id: b.id,
+      categoryId: b.categoryId,
+      categoryName: b.category.name,
+      month: b.month,
+      limitMinor: b.limitMinor,
+      spentMinor,
+      remainingMinor,
+      percent,
+      status,
+    };
+  });
+
+  const totalLimitMinor = items.reduce((s, i) => s + i.limitMinor, 0);
+  const totalSpentMinor = items.reduce((s, i) => s + i.spentMinor, 0);
+  const warningCount = items.filter((i) => i.status === "WARNING").length;
+  const overCount = items.filter((i) => i.status === "OVER").length;
+
+  return {
+    month: validMonth,
+    items,
+    expenseCategories,
+    summary: {
+      totalLimitMinor,
+      totalSpentMinor,
+      warningCount,
+      overCount,
+    },
+  };
+}
+
+export interface RecurringRuleItem {
+  id: string;
+  kind: RecurringKind;
+  title: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  investmentCategoryId: string | null;
+  investmentCategoryName: string | null;
+  accountId: string | null;
+  accountName: string | null;
+  amountMinor: number;
+  dayOfMonth: number;
+  active: boolean;
+  lastAppliedMonth: string | null;
+  isAppliedThisMonth: boolean;
+  isDueNow: boolean;
+  note: string;
+}
+
+export async function getRecurringRulesData(userId: string) {
+  const nowParts = getDhakaDateParts(new Date());
+  const currentMonth = nowParts.isoMonth;
+
+  const [rules, categories, investmentCategories, accounts] = await Promise.all([
+    prisma.recurringRule.findMany({
+      where: { userId },
+      orderBy: [{ active: "desc" }, { dayOfMonth: "asc" }, { createdAt: "desc" }],
+    }),
+    getUserCategories(userId),
+    getUserInvestmentCategories(userId),
+    getUserAccounts(userId),
+  ]);
+
+  const catMap = new Map(categories.map((c) => [c.id, c.name]));
+  const invCatMap = new Map(investmentCategories.map((c) => [c.id, c.name]));
+  const accMap = new Map(accounts.map((a) => [a.id, a.name]));
+
+  const items: RecurringRuleItem[] = rules.map((r) => {
+    const isAppliedThisMonth = r.lastAppliedMonth === currentMonth;
+    const isDueNow = r.active && !isAppliedThisMonth && r.dayOfMonth <= nowParts.day;
+    return {
+      id: r.id,
+      kind: r.kind,
+      title: r.title,
+      categoryId: r.categoryId,
+      categoryName: r.categoryId ? catMap.get(r.categoryId) ?? null : null,
+      investmentCategoryId: r.investmentCategoryId,
+      investmentCategoryName: r.investmentCategoryId
+        ? invCatMap.get(r.investmentCategoryId) ?? null
+        : null,
+      accountId: r.accountId,
+      accountName: r.accountId ? accMap.get(r.accountId) ?? null : null,
+      amountMinor: r.amountMinor,
+      dayOfMonth: r.dayOfMonth,
+      active: r.active,
+      lastAppliedMonth: r.lastAppliedMonth,
+      isAppliedThisMonth,
+      isDueNow,
+      note: r.note,
+    };
+  });
+
+  return {
+    currentMonth,
+    items,
+    categories,
+    investmentCategories,
+    accounts,
+    dueCount: items.filter((i) => i.isDueNow).length,
+  };
+}
+
+export interface SavingsGoalItem {
+  id: string;
+  name: string;
+  targetMinor: number;
+  savedMinor: number;
+  remainingMinor: number;
+  percent: number;
+  note: string;
+  completed: boolean;
+}
+
+export async function getSavingsGoalsData(userId: string) {
+  const rows = await prisma.savingsGoal.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: "desc" }],
+  });
+
+  const items: SavingsGoalItem[] = rows.map((g) => {
+    const remainingMinor = Math.max(0, g.targetMinor - g.savedMinor);
+    const percent =
+      g.targetMinor > 0 ? Math.min(100, Math.round((g.savedMinor / g.targetMinor) * 100)) : 0;
+    return {
+      id: g.id,
+      name: g.name,
+      targetMinor: g.targetMinor,
+      savedMinor: g.savedMinor,
+      remainingMinor,
+      percent,
+      note: g.note,
+      completed: g.savedMinor >= g.targetMinor,
+    };
+  });
+
+  return {
+    items,
+    summary: {
+      totalTargetMinor: items.reduce((s, g) => s + g.targetMinor, 0),
+      totalSavedMinor: items.reduce((s, g) => s + g.savedMinor, 0),
+      completedCount: items.filter((g) => g.completed).length,
+    },
+  };
+}
+
+export interface NetWorthPoint {
+  month: string;
+  label: string;
+  netWorth: number; // in taka
+  netWorthMinor: number;
+  cashMinor: number;
+  investmentMinor: number;
+  dueNetMinor: number;
+}
+
+export async function getNetWorthSeries(
+  userId: string,
+  useBengaliDigits = true
+): Promise<NetWorthPoint[]> {
+  const currentMonth = getCurrentMonthDhakaISO();
+  const months: string[] = [];
+  for (let i = 11; i >= 0; i--) {
+    months.push(shiftPeriodValue("month", currentMonth, -i));
+  }
+
+  const [transactions, investments, dues] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { userId },
+      select: { type: true, amountMinor: true, occurredAt: true },
+    }),
+    prisma.investment.findMany({
+      where: { userId },
+      select: { amountMinor: true, investedAt: true },
+    }),
+    prisma.dueRecord.findMany({
+      where: { userId, status: { not: "SETTLED" } },
+      select: { direction: true, principalMinor: true, settledMinor: true },
+    }),
+  ]);
+
+  // Current net due position (receivable - payable) applied across trend snapshot
+  let dueNetMinor = 0;
+  for (const d of dues) {
+    const rem = Math.max(0, d.principalMinor - d.settledMinor);
+    dueNetMinor += d.direction === "RECEIVABLE" ? rem : -rem;
+  }
+
+  return months.map((m) => {
+    const range = getDhakaPeriodRange("month", m, useBengaliDigits);
+    let income = 0;
+    let expense = 0;
+    let investment = 0;
+
+    for (const t of transactions) {
+      if (t.occurredAt < range.endUtc) {
+        if (t.type === "INCOME") income += t.amountMinor;
+        else expense += t.amountMinor;
+      }
+    }
+    for (const inv of investments) {
+      if (inv.investedAt < range.endUtc) {
+        investment += inv.amountMinor;
+      }
+    }
+
+    const cashMinor = income - expense - investment;
+    const netWorthMinor = cashMinor + investment + dueNetMinor;
+
+    return {
+      month: m,
+      label: `${BN_MONTHS_SHORT[range.month - 1]} ${formatDigits(String(range.year).slice(-2), useBengaliDigits)}`,
+      netWorth: Math.round(netWorthMinor / 100),
+      netWorthMinor,
+      cashMinor,
+      investmentMinor: investment,
+      dueNetMinor,
+    };
+  });
+}
+
+export async function getZakatSnapshot(userId: string) {
+  const [txAgg, invAgg, dues] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ["type"],
+      where: { userId },
+      _sum: { amountMinor: true },
+    }),
+    prisma.investment.aggregate({
+      where: { userId },
+      _sum: { amountMinor: true },
+    }),
+    prisma.dueRecord.findMany({
+      where: { userId, status: { not: "SETTLED" } },
+      select: { direction: true, principalMinor: true, settledMinor: true },
+    }),
+  ]);
+
+  const totalIncomeMinor = Number(
+    txAgg.find((r) => r.type === "INCOME")?._sum.amountMinor ?? 0
+  );
+  const totalExpenseMinor = Number(
+    txAgg.find((r) => r.type === "EXPENSE")?._sum.amountMinor ?? 0
+  );
+  const totalInvestmentMinor = Number(invAgg._sum.amountMinor ?? 0);
+  const cashMinor = Math.max(0, totalIncomeMinor - totalExpenseMinor - totalInvestmentMinor);
+
+  let receivableMinor = 0;
+  let payableMinor = 0;
+  for (const d of dues) {
+    const rem = Math.max(0, d.principalMinor - d.settledMinor);
+    if (d.direction === "RECEIVABLE") receivableMinor += rem;
+    else payableMinor += rem;
+  }
+
+  return {
+    cashMinor,
+    investmentMinor: totalInvestmentMinor,
+    receivableMinor,
+    payableMinor,
   };
 }
