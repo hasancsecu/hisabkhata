@@ -21,6 +21,7 @@ export async function middleware(request: NextRequest) {
   // Allow API health endpoint, PWA assets, Next internals, and static files
   if (
     pathname.startsWith("/api/health") ||
+    pathname.startsWith("/api/cron/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/_vercel/") ||
     pathname.startsWith("/icons/") ||

@@ -221,3 +221,13 @@ model SavingsGoal {
 
   @@index([userId])
 }
+
+model MetalPrice {
+  id                 String   @id @default("latest")
+  gold21kOldSellBdt  Int
+  silver21kBdt       Int
+  sourceUrl          String   @default("https://www.goldr.org/")
+  sourceUpdatedAt    String?
+  fetchedAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}

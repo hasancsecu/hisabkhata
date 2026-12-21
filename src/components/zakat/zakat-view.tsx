@@ -1,12 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Info, Scale } from "lucide-react";
+import { CheckCircle2, ExternalLink, Info, RefreshCw, Scale } from "lucide-react";
+import { toast } from "sonner";
+import { refreshMetalPricesAction } from "@/actions/zakat";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatBDT, minorToInputString, parseAmountToMinor } from "@/lib/currency";
+import {
+  formatBDT,
+  formatDigits,
+  minorToInputString,
+  parseAmountToMinor,
+} from "@/lib/currency";
+import type { MetalPriceSnapshot } from "@/lib/metal-prices";
+import { formatDhakaDate } from "@/lib/timezone";
 
 interface ZakatViewProps {
   initialSnapshot: {
@@ -15,6 +25,7 @@ interface ZakatViewProps {
     receivableMinor: number;
     payableMinor: number;
   };
+  initialMetalPrices: MetalPriceSnapshot;
   useBengaliDigits: boolean;
 }
 
@@ -23,6 +34,7 @@ const SILVER_NISAB_BHORI = 52.5;
 
 export function ZakatView({
   initialSnapshot,
+  initialMetalPrices,
   useBengaliDigits,
 }: ZakatViewProps) {
   const [cash, setCash] = React.useState(
@@ -39,8 +51,29 @@ export function ZakatView({
     minorToInputString(initialSnapshot.payableMinor)
   );
   const [nisabType, setNisabType] = React.useState<"SILVER" | "GOLD">("SILVER");
-  const [goldBhoriPrice, setGoldBhoriPrice] = React.useState("135000");
-  const [silverBhoriPrice, setSilverBhoriPrice] = React.useState("2500");
+  const [metalMeta, setMetalMeta] =
+    React.useState<MetalPriceSnapshot>(initialMetalPrices);
+  const [goldBhoriPrice, setGoldBhoriPrice] = React.useState(
+    String(initialMetalPrices.gold21kOldSellBdt)
+  );
+  const [silverBhoriPrice, setSilverBhoriPrice] = React.useState(
+    String(initialMetalPrices.silver21kBdt)
+  );
+  const [isRefreshing, startRefresh] = React.useTransition();
+
+  const handleRefreshPrices = () => {
+    startRefresh(async () => {
+      const res = await refreshMetalPricesAction();
+      if (!res.ok || !res.data) {
+        toast.error(res.ok ? "দাম আপডেট করা যায়নি" : res.error);
+        return;
+      }
+      setMetalMeta(res.data);
+      setGoldBhoriPrice(String(res.data.gold21kOldSellBdt));
+      setSilverBhoriPrice(String(res.data.silver21kBdt));
+      toast.success(res.message ?? "সোনা ও রূপার দাম আপডেট হয়েছে");
+    });
+  };
 
   const safeMinor = (val: string) => {
     const t = val.trim();
@@ -67,14 +100,60 @@ export function ZakatView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-          যাকাত ক্যালকুলেটর
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          আপনার বর্তমান নগদ, বিনিয়োগ, পাওনা ও দেনার লাইভ হিসাব থেকে স্বয়ংক্রিয়ভাবে
-          ২.৫% যাকাত গণনা করুন
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            যাকাত ক্যালকুলেটর
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            আপনার বর্তমান নগদ, বিনিয়োগ, পাওনা ও দেনার লাইভ হিসাব থেকে স্বয়ংক্রিয়ভাবে
+            ২.৫% যাকাত গণনা করুন
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefreshPrices}
+          disabled={isRefreshing}
+          className="shrink-0"
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+          />
+          <span>{isRefreshing ? "আপডেট হচ্ছে..." : "আজকের দাম আনুন"}</span>
+        </Button>
+      </div>
+
+      {/* Live GoldR.org Rate Banner */}
+      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-secondary/40 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a
+            href={metalMeta.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            <span>সূত্র: GoldR.org</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <span className="text-muted-foreground">
+            ২১ ক্যারেট সোনা (পুরাতন বিক্রয়):{" "}
+            <strong className="tabular-nums text-foreground">
+              {formatBDT(metalMeta.gold21kOldSellBdt * 100, useBengaliDigits)}
+            </strong>
+          </span>
+          <span className="text-muted-foreground">
+            ২১ ক্যারেট রূপা:{" "}
+            <strong className="tabular-nums text-foreground">
+              {formatBDT(metalMeta.silver21kBdt * 100, useBengaliDigits)}
+            </strong>
+          </span>
+        </div>
+        <span className="shrink-0 text-[11px] text-muted-foreground">
+          {metalMeta.sourceUpdatedAt
+            ? `বাজুস আপডেট: ${formatDigits(metalMeta.sourceUpdatedAt, useBengaliDigits)}`
+            : `সংগৃহীত: ${formatDhakaDate(metalMeta.fetchedAt, useBengaliDigits)}`}
+        </span>
       </div>
 
       {/* Result Banner */}
@@ -223,35 +302,40 @@ export function ZakatView({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="z-silver-price">প্রতি ভরি রূপার বর্তমান দাম (৳)</Label>
+              <Label htmlFor="z-silver-price">
+                চান্দি / রুপার দাম (প্রতি ভরি — 21 Karat Silver) (৳)
+              </Label>
               <Input
                 id="z-silver-price"
                 type="text"
                 inputMode="decimal"
                 value={silverBhoriPrice}
                 onChange={(e) => setSilverBhoriPrice(e.target.value)}
-                className="tabular-nums"
+                className="tabular-nums font-semibold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="z-gold-price">প্রতি ভরি সোনার বর্তমান দাম (৳)</Label>
+              <Label htmlFor="z-gold-price">
+                পুরাতন বিক্রয় মূল্য (প্রতি ভরি — 21 Karat Gold) (৳)
+              </Label>
               <Input
                 id="z-gold-price"
                 type="text"
                 inputMode="decimal"
                 value={goldBhoriPrice}
                 onChange={(e) => setGoldBhoriPrice(e.target.value)}
-                className="tabular-nums"
+                className="tabular-nums font-semibold"
               />
             </div>
 
             <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>
-                সাধারণত দরিদ্রদের কল্যাণের জন্য ৫২.৫ ভরি রূপার নিসাব অনুসরণ করা হয়।
-                নিসাব পরিমাণ সম্পদ পূর্ণ এক চন্দ্রবছর (হিজরি বছর) মালিকানায় থাকলে ২.৫%
-                যাকাত ফরজ হয়। চূড়ান্ত ফতোয়ার জন্য একজন যোগ্য আলেমের পরামর্শ নিন।
+                প্রতিদিন সকাল ১০টায় (বাংলাদেশ সময়) GoldR.org থেকে ২১ ক্যারেট সোনার
+                পুরাতন বিক্রয় মূল্য ও ২১ ক্যারেট রূপার দাম স্বয়ংক্রিয়ভাবে আপডেট হয়।
+                চাইলে যেকোনো সময় উপরের বাটনে ক্লিক করে অথবা সরাসরি সংখ্যা বদলে হিসাব
+                করতে পারবেন।
               </p>
             </div>
           </CardContent>
