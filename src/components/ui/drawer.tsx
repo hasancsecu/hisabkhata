@@ -1,79 +1,133 @@
 "use client";
 
 import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { Drawer as DrawerPrimitive } from "vaul";
 import { cn } from "@/lib/utils";
 
+/**
+ * Mobile-first bottom sheet built on Radix Dialog (instead of Vaul drag gestures)
+ * so touch scrolling works natively with zero accidental drag-to-dismiss, even
+ * when the on-screen keyboard shrinks the visual viewport.
+ */
+interface DrawerProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root> {
+  shouldScaleBackground?: boolean;
+  handleOnly?: boolean;
+  repositionInputs?: boolean;
+}
+
 const Drawer = ({
-  shouldScaleBackground = false,
-  handleOnly = true,
-  repositionInputs = true,
+  shouldScaleBackground: _shouldScaleBackground,
+  handleOnly: _handleOnly,
+  repositionInputs: _repositionInputs,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
-  <DrawerPrimitive.Root
-    shouldScaleBackground={shouldScaleBackground}
-    handleOnly={handleOnly}
-    repositionInputs={repositionInputs}
-    {...props}
-  />
-);
+}: DrawerProps) => <DialogPrimitive.Root {...props} />;
 Drawer.displayName = "Drawer";
 
-const DrawerTrigger = DrawerPrimitive.Trigger;
-const DrawerPortal = DrawerPrimitive.Portal;
-const DrawerClose = DrawerPrimitive.Close;
+const DrawerTrigger = DialogPrimitive.Trigger;
+const DrawerPortal = DialogPrimitive.Portal;
+const DrawerClose = DialogPrimitive.Close;
 
 const DrawerOverlay = React.forwardRef<
-  React.ComponentRef<typeof DrawerPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay>
+  React.ComponentRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Overlay
+  <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]", className)}
+    className={cn(
+      "fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] transition-opacity",
+      className
+    )}
     {...props}
   />
 ));
-DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
+DrawerOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+function useVisualViewportStyle(): React.CSSProperties {
+  const [style, setStyle] = React.useState<React.CSSProperties>({});
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const vv = window.visualViewport;
+
+    const update = () => {
+      if (!vv) {
+        setStyle({});
+        return;
+      }
+      setStyle({
+        top: `${Math.round(vv.offsetTop)}px`,
+        height: `${Math.round(vv.height)}px`,
+        bottom: "auto",
+      });
+    };
+
+    update();
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, []);
+
+  return style;
+}
 
 const DrawerContent = React.forwardRef<
-  React.ComponentRef<typeof DrawerPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DrawerPortal>
-    <DrawerOverlay />
-    <DrawerPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl outline-none sm:mx-auto sm:max-w-lg",
-        className
-      )}
-      {...props}
-    >
-      {/* Dedicated drag handle bar + explicit close button */}
-      <div className="relative flex shrink-0 items-center justify-center border-b border-border/40 py-2.5">
-        <DrawerPrimitive.Handle
-          className="h-1.5 w-12 cursor-grab rounded-full bg-muted-foreground/35 active:cursor-grabbing"
-          aria-label="নিচে টেনে বন্ধ করুন"
-        />
-        <DrawerPrimitive.Close
-          aria-label="বন্ধ করুন"
-          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <X className="h-4 w-4" />
-        </DrawerPrimitive.Close>
-      </div>
+  React.ComponentRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, children, onOpenAutoFocus, ...props }, ref) => {
+  const viewportStyle = useVisualViewportStyle();
 
-      {/* Scrollable form area — protected from drag-to-dismiss */}
+  return (
+    <DrawerPortal>
+      <DrawerOverlay />
+      {/* Anchors sheet strictly inside the visible viewport above the mobile keyboard */}
       <div
-        data-vaul-no-drag
-        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y pb-[max(1.5rem,env(safe-area-inset-bottom))] [WebkitOverflowScrolling:touch]"
+        className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center pt-3 sm:pt-6"
+        style={viewportStyle}
       >
-        {children}
+        <DialogPrimitive.Content
+          ref={ref}
+          onOpenAutoFocus={(e) => {
+            if (onOpenAutoFocus) onOpenAutoFocus(e);
+            else e.preventDefault();
+          }}
+          className={cn(
+            "pointer-events-auto relative flex max-h-full w-full flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl outline-none sm:max-w-lg",
+            className
+          )}
+          {...props}
+        >
+          {/* Header bar with visual pill + explicit 44x44 close button */}
+          <div className="relative flex h-12 shrink-0 items-center justify-center border-b border-border/50">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-12 rounded-full bg-muted-foreground/30"
+            />
+            <DialogPrimitive.Close
+              aria-label="বন্ধ করুন"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-5 w-5" />
+            </DialogPrimitive.Close>
+          </div>
+
+          {/* Native momentum-scrollable content area */}
+          <div
+            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
+          >
+            {children}
+          </div>
+        </DialogPrimitive.Content>
       </div>
-    </DrawerPrimitive.Content>
-  </DrawerPortal>
-));
+    </DrawerPortal>
+  );
+});
 DrawerContent.displayName = "DrawerContent";
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -87,28 +141,28 @@ const DrawerFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 DrawerFooter.displayName = "DrawerFooter";
 
 const DrawerTitle = React.forwardRef<
-  React.ComponentRef<typeof DrawerPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
+  React.ComponentRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Title
+  <DialogPrimitive.Title
     ref={ref}
     className={cn("text-lg font-semibold leading-snug tracking-tight", className)}
     {...props}
   />
 ));
-DrawerTitle.displayName = DrawerPrimitive.Title.displayName;
+DrawerTitle.displayName = DialogPrimitive.Title.displayName;
 
 const DrawerDescription = React.forwardRef<
-  React.ComponentRef<typeof DrawerPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Description>
+  React.ComponentRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Description
+  <DialogPrimitive.Description
     ref={ref}
     className={cn("text-sm text-muted-foreground", className)}
     {...props}
   />
 ));
-DrawerDescription.displayName = DrawerPrimitive.Description.displayName;
+DrawerDescription.displayName = DialogPrimitive.Description.displayName;
 
 export {
   Drawer,
