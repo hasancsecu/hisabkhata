@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
+import { extractFieldErrors, investmentSchema } from "@/lib/validators";
 
 export interface InvestmentCategoryOption {
   id: string;
@@ -142,6 +143,22 @@ export function InvestmentDrawer({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
+
+    const clientCheck = investmentSchema.safeParse({
+      id: editingInvestment?.id,
+      categoryId: categoryId === "NONE" ? null : categoryId,
+      name,
+      institution: institution || null,
+      amount,
+      investedAt,
+      note,
+    });
+    if (!clientCheck.success) {
+      const errs = extractFieldErrors(clientCheck.error);
+      setFieldErrors(errs);
+      toast.error(Object.values(errs)[0] ?? "সঠিক তথ্য দিন");
+      return;
+    }
 
     startTransition(async () => {
       const res = await saveInvestmentAction({
@@ -311,10 +328,22 @@ export function InvestmentDrawer({
             </Label>
             <Input
               id="inv-institution"
+              maxLength={100}
               placeholder="যেমন: ডাচ-বাংলা ব্যাংক, ব্র্যাক ব্যাংক, আইডিএলসি"
               value={institution}
-              onChange={(e) => setInstitution(e.target.value)}
+              aria-invalid={!!fieldErrors.institution}
+              onChange={(e) => {
+                setInstitution(e.target.value);
+                if (fieldErrors.institution) {
+                  setFieldErrors((p) => ({ ...p, institution: "" }));
+                }
+              }}
             />
+            {fieldErrors.institution && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.institution}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5 scroll-mt-6">
@@ -361,15 +390,30 @@ export function InvestmentDrawer({
           </div>
 
           <div className="space-y-1.5 scroll-mt-6">
-            <Label htmlFor="inv-note">নোট (ঐচ্ছিক)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="inv-note">নোট (ঐচ্ছিক)</Label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {note.length}/300
+              </span>
+            </div>
             <Textarea
               id="inv-note"
+              maxLength={300}
               placeholder="অ্যাকাউন্ট নং, কিস্তি নং বা সংক্ষিপ্ত বিবরণ..."
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              aria-invalid={!!fieldErrors.note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (fieldErrors.note) setFieldErrors((p) => ({ ...p, note: "" }));
+              }}
               rows={2}
               className="min-h-[72px]"
             />
+            {fieldErrors.note && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.note}
+              </p>
+            )}
           </div>
 
           <Button

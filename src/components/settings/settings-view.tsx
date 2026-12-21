@@ -9,6 +9,7 @@ import {
   Loader2,
   LogOut,
   Moon,
+  Pencil,
   Plus,
   Save,
   Smartphone,
@@ -18,10 +19,15 @@ import {
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { logoutAction, updateSettingsAction } from "@/actions/auth";
-import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
+import {
+  createCategoryAction,
+  deleteCategoryAction,
+  updateCategoryAction,
+} from "@/actions/categories";
 import {
   createInvestmentCategoryAction,
   deleteInvestmentCategoryAction,
+  updateInvestmentCategoryAction,
 } from "@/actions/investment-categories";
 import { usePwaInstall } from "@/components/pwa/pwa-provider";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
@@ -36,6 +42,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,13 +88,19 @@ export function SettingsView({
   const [mounted, setMounted] = React.useState(false);
 
   const [name, setName] = React.useState(user.name);
+  const [nameError, setNameError] = React.useState<string | null>(null);
   const [useBengaliDigits, setUseBengaliDigits] = React.useState(user.useBengaliDigits);
   const [isSavingProfile, startSaveProfile] = React.useTransition();
 
   const [catName, setCatName] = React.useState("");
+  const [catError, setCatError] = React.useState<string | null>(null);
   const [catType, setCatType] = React.useState<CategoryGroupType>("EXPENSE");
   const [deleteCategoryTarget, setDeleteCategoryTarget] =
     React.useState<DeleteCategoryTarget | null>(null);
+  const [editCategoryTarget, setEditCategoryTarget] =
+    React.useState<DeleteCategoryTarget | null>(null);
+  const [editCatName, setEditCatName] = React.useState("");
+  const [editCatError, setEditCatError] = React.useState<string | null>(null);
   const [isSavingCat, startSaveCat] = React.useTransition();
 
   React.useEffect(() => {
@@ -89,9 +109,22 @@ export function SettingsView({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setNameError("নাম কমপক্ষে ২ অক্ষরের হতে হবে");
+      toast.error("নাম কমপক্ষে ২ অক্ষরের হতে হবে");
+      return;
+    }
+    if (trimmed.length > 80) {
+      setNameError("নাম ৮০ অক্ষরের মধ্যে হতে হবে");
+      toast.error("নাম ৮০ অক্ষরের মধ্যে হতে হবে");
+      return;
+    }
+    setNameError(null);
     startSaveProfile(async () => {
-      const res = await updateSettingsAction({ name, useBengaliDigits });
+      const res = await updateSettingsAction({ name: trimmed, useBengaliDigits });
       if (!res.ok) {
+        setNameError(res.fieldErrors?.name ?? res.error);
         toast.error(res.error);
         return;
       }
@@ -101,28 +134,77 @@ export function SettingsView({
 
   const handleAddCategory = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!catName.trim()) {
+    const trimmed = catName.trim();
+    if (!trimmed) {
+      setCatError("ক্যাটাগরির নাম লিখুন");
       toast.error("ক্যাটাগরির নাম লিখুন");
       return;
     }
+    if (trimmed.length > 50) {
+      setCatError("নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে");
+      toast.error("নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে");
+      return;
+    }
+    setCatError(null);
     startSaveCat(async () => {
       const res =
         catType === "INVESTMENT"
           ? await createInvestmentCategoryAction({
-              name: catName,
+              name: trimmed,
               color: CATEGORY_FIXED_COLORS.INVESTMENT,
             })
           : await createCategoryAction({
-              name: catName,
+              name: trimmed,
               type: catType,
               color: CATEGORY_FIXED_COLORS[catType],
             });
       if (!res.ok) {
+        setCatError(res.fieldErrors?.name ?? res.error);
         toast.error(res.error);
         return;
       }
       toast.success(res.message ?? "ক্যাটাগরি যোগ হয়েছে");
       setCatName("");
+    });
+  };
+
+  const openEditCategory = (target: DeleteCategoryTarget) => {
+    setEditCategoryTarget(target);
+    setEditCatName(target.name);
+    setEditCatError(null);
+  };
+
+  const handleConfirmEditCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCategoryTarget) return;
+    const trimmed = editCatName.trim();
+    if (!trimmed) {
+      setEditCatError("ক্যাটাগরির নাম লিখুন");
+      return;
+    }
+    if (trimmed.length > 50) {
+      setEditCatError("নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে");
+      return;
+    }
+    setEditCatError(null);
+    startSaveCat(async () => {
+      const res =
+        editCategoryTarget.kind === "INVESTMENT"
+          ? await updateInvestmentCategoryAction({
+              id: editCategoryTarget.id,
+              name: trimmed,
+            })
+          : await updateCategoryAction({
+              id: editCategoryTarget.id,
+              name: trimmed,
+            });
+      if (!res.ok) {
+        setEditCatError(res.fieldErrors?.name ?? res.error);
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "ক্যাটাগরি হালনাগাদ হয়েছে");
+      setEditCategoryTarget(null);
     });
   };
 
@@ -166,10 +248,18 @@ export function SettingsView({
               <Label htmlFor="set-name">আপনার নাম</Label>
               <Input
                 id="set-name"
+                maxLength={80}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                aria-invalid={!!nameError}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (nameError) setNameError(null);
+                }}
                 placeholder="পূর্ণ নাম লিখুন"
               />
+              {nameError && (
+                <p className="text-xs text-rose-600 dark:text-rose-400">{nameError}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -306,17 +396,27 @@ export function SettingsView({
               </button>
             </div>
 
-            <div className="flex gap-2">
-              <Input
-                placeholder="নতুন ক্যাটাগরির নাম লিখুন"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                className="flex-1 bg-card"
-              />
-              <Button type="submit" disabled={isSavingCat} className="shrink-0">
-                <Plus className="h-4 w-4" />
-                <span>যোগ</span>
-              </Button>
+            <div className="space-y-1.5">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="নতুন ক্যাটাগরির নাম লিখুন"
+                  maxLength={50}
+                  value={catName}
+                  aria-invalid={!!catError}
+                  onChange={(e) => {
+                    setCatName(e.target.value);
+                    if (catError) setCatError(null);
+                  }}
+                  className="flex-1 bg-card"
+                />
+                <Button type="submit" disabled={isSavingCat} className="shrink-0">
+                  <Plus className="h-4 w-4" />
+                  <span>যোগ</span>
+                </Button>
+              </div>
+              {catError && (
+                <p className="text-xs text-rose-600 dark:text-rose-400">{catError}</p>
+              )}
             </div>
           </form>
 
@@ -336,6 +436,22 @@ export function SettingsView({
                     style={{ backgroundColor: CATEGORY_FIXED_COLORS.INCOME }}
                   />
                   <span>{cat.name}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openEditCategory({
+                        kind: "TRANSACTION",
+                        id: cat.id,
+                        name: cat.name,
+                        label: cat.type === "INCOME" ? "আয়" : "ব্যয়",
+                      })
+                    }
+                    aria-label={`${cat.name} সম্পাদনা`}
+                    disabled={isSavingCat}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -373,6 +489,22 @@ export function SettingsView({
                     style={{ backgroundColor: CATEGORY_FIXED_COLORS.EXPENSE }}
                   />
                   <span>{cat.name}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openEditCategory({
+                        kind: "TRANSACTION",
+                        id: cat.id,
+                        name: cat.name,
+                        label: cat.type === "INCOME" ? "আয়" : "ব্যয়",
+                      })
+                    }
+                    aria-label={`${cat.name} সম্পাদনা`}
+                    disabled={isSavingCat}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -420,6 +552,22 @@ export function SettingsView({
                       style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                     />
                     <span>{cat.name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditCategory({
+                          kind: "INVESTMENT",
+                          id: cat.id,
+                          name: cat.name,
+                          label: "বিনিয়োগ",
+                        })
+                      }
+                      aria-label={`${cat.name} সম্পাদনা`}
+                      disabled={isSavingCat}
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
@@ -504,6 +652,58 @@ export function SettingsView({
           </form>
         </CardContent>
       </Card>
+
+      {/* Rename Category Dialog */}
+      <Dialog
+        open={Boolean(editCategoryTarget)}
+        onOpenChange={(open) => !open && setEditCategoryTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>ক্যাটাগরির নাম পরিবর্তন করুন</DialogTitle>
+            <DialogDescription>
+              {editCategoryTarget && (
+                <>
+                  <strong>{editCategoryTarget.name}</strong> ({editCategoryTarget.label})
+                  ক্যাটাগরির নতুন নাম লিখুন।
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmEditCategory} className="space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-cat-name">নতুন নাম</Label>
+              <Input
+                id="edit-cat-name"
+                maxLength={50}
+                value={editCatName}
+                aria-invalid={!!editCatError}
+                onChange={(e) => {
+                  setEditCatName(e.target.value);
+                  if (editCatError) setEditCatError(null);
+                }}
+                placeholder="ক্যাটাগরির নাম লিখুন"
+              />
+              {editCatError && (
+                <p className="text-xs text-rose-600 dark:text-rose-400">{editCatError}</p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSavingCat}
+                onClick={() => setEditCategoryTarget(null)}
+              >
+                বাতিল
+              </Button>
+              <Button type="submit" disabled={isSavingCat}>
+                {isSavingCat ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Category Confirmation */}
       <AlertDialog

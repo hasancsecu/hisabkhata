@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { loginAction } from "@/actions/auth";
+import { extractFieldErrors, loginSchema } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,14 @@ export function LoginForm() {
     e.preventDefault();
     setFieldErrors({});
     setFormError(null);
+
+    const clientCheck = loginSchema.safeParse({ email, password });
+    if (!clientCheck.success) {
+      const errs = extractFieldErrors(clientCheck.error);
+      setFieldErrors(errs);
+      setFormError(Object.values(errs)[0] ?? "সঠিক তথ্য দিন");
+      return;
+    }
 
     startTransition(async () => {
       const res = await loginAction({ email, password });

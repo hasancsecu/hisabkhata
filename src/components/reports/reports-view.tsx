@@ -9,10 +9,25 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Pencil,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
+import { deleteTransactionAction } from "@/actions/transactions";
+import { useQuickAdd } from "@/components/layout/quick-add-context";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { ReportData } from "@/lib/data";
 import { REPORT_MODE_LABELS } from "@/lib/constants";
 import { formatBDT, formatDigits } from "@/lib/currency";
@@ -45,9 +60,27 @@ interface ReportsViewProps {
 
 export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
   const router = useRouter();
+  const { openTransactionDrawer } = useQuickAdd();
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
+  const [deleteTarget, setDeleteTarget] =
+    React.useState<ReportData["transactions"][number] | null>(null);
+  const [isDeleting, startDelete] = React.useTransition();
   const listTopRef = React.useRef<HTMLDivElement>(null);
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    startDelete(async () => {
+      const res = await deleteTransactionAction(deleteTarget.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "মুছে ফেলা হয়েছে");
+      setDeleteTarget(null);
+      router.refresh();
+    });
+  };
 
   React.useEffect(() => {
     setPage(1);
@@ -344,43 +377,75 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                   return (
                     <div
                       key={tx.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                      className="space-y-2.5 rounded-xl border border-border/70 p-3"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-                            isIncome
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
-                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400",
-                          )}
-                        >
-                          {isIncome ? (
-                            <ArrowDownLeft className="h-4 w-4" />
-                          ) : (
-                            <ArrowUpRight className="h-4 w-4" />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold">
-                            {tx.categoryName ?? "ক্যাটাগরিবিহীন"}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
-                            {tx.note ? ` · ${tx.note}` : ""}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={cn(
+                              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                              isIncome
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
+                                : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400",
+                            )}
+                          >
+                            {isIncome ? (
+                              <ArrowDownLeft className="h-4 w-4" />
+                            ) : (
+                              <ArrowUpRight className="h-4 w-4" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold">
+                              {tx.categoryName ?? "ক্যাটাগরিবিহীন"}
+                            </div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
+                              {tx.note ? ` · ${tx.note}` : ""}
+                            </div>
                           </div>
                         </div>
+                        <div
+                          className={cn(
+                            "shrink-0 text-sm font-bold tabular-nums",
+                            isIncome
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : "text-rose-700 dark:text-rose-400",
+                          )}
+                        >
+                          {isIncome ? "+" : "-"}
+                          {formatBDT(tx.amountMinor, useBengaliDigits)}
+                        </div>
                       </div>
-                      <div
-                        className={cn(
-                          "shrink-0 text-sm font-bold tabular-nums",
-                          isIncome
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : "text-rose-700 dark:text-rose-400",
-                        )}
-                      >
-                        {isIncome ? "+" : "-"}
-                        {formatBDT(tx.amountMinor, useBengaliDigits)}
+                      <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            openTransactionDrawer({
+                              transaction: {
+                                id: tx.id,
+                                type: tx.type,
+                                amountMinor: tx.amountMinor,
+                                occurredAt: tx.occurredAt,
+                                note: tx.note,
+                                categoryId: tx.categoryId,
+                              },
+                            })
+                          }
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>সম্পাদনা</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                          onClick={() => setDeleteTarget(tx)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>মুছুন</span>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -397,6 +462,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                       <th className="px-4 py-2.5 text-left">ক্যাটাগরি</th>
                       <th className="px-4 py-2.5 text-left">নোট</th>
                       <th className="px-4 py-2.5 text-right">পরিমাণ</th>
+                      <th className="px-4 py-2.5 text-right">অ্যাকশন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/70">
@@ -429,6 +495,39 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                             {isIncome ? "+" : "-"}
                             {formatBDT(tx.amountMinor, useBengaliDigits)}
                           </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9"
+                                aria-label="সম্পাদনা করুন"
+                                onClick={() =>
+                                  openTransactionDrawer({
+                                    transaction: {
+                                      id: tx.id,
+                                      type: tx.type,
+                                      amountMinor: tx.amountMinor,
+                                      occurredAt: tx.occurredAt,
+                                      note: tx.note,
+                                      categoryId: tx.categoryId,
+                                    },
+                                  })
+                                }
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                                aria-label="মুছে ফেলুন"
+                                onClick={() => setDeleteTarget(tx)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
@@ -452,6 +551,35 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete Transaction Confirmation */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>লেনদেন মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && (
+                <>
+                  {deleteTarget.categoryName ?? "ক্যাটাগরিবিহীন"} —{" "}
+                  <strong className="tabular-nums">
+                    {formatBDT(deleteTarget.amountMinor, useBengaliDigits)}
+                  </strong>{" "}
+                  স্থায়ীভাবে মুছে যাবে। এই কাজটি ফিরিয়ে আনা যাবে না।
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete} disabled={isDeleting}>
+              {isDeleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

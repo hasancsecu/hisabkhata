@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
+import { extractFieldErrors, transactionSchema } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
 export interface CategoryOption {
@@ -162,6 +163,21 @@ export function TransactionDrawer({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
+
+    const clientCheck = transactionSchema.safeParse({
+      id: editingTransaction?.id,
+      type,
+      amount,
+      categoryId: categoryId === "NONE" ? null : categoryId,
+      occurredAt,
+      note,
+    });
+    if (!clientCheck.success) {
+      const errs = extractFieldErrors(clientCheck.error);
+      setFieldErrors(errs);
+      toast.error(Object.values(errs)[0] ?? "সঠিক তথ্য দিন");
+      return;
+    }
 
     startTransition(async () => {
       const res = await saveTransactionAction({
@@ -391,12 +407,22 @@ export function TransactionDrawer({
 
           {/* Note */}
           <div className="space-y-1.5 scroll-mt-6">
-            <Label htmlFor="tx-note">নোট (ঐচ্ছিক)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="tx-note">নোট (ঐচ্ছিক)</Label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {note.length}/300
+              </span>
+            </div>
             <Textarea
               id="tx-note"
+              maxLength={300}
               placeholder="সংক্ষিপ্ত বিবরণ লিখুন..."
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              aria-invalid={!!fieldErrors.note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (fieldErrors.note) setFieldErrors((p) => ({ ...p, note: "" }));
+              }}
               rows={2}
               className="min-h-[72px]"
             />

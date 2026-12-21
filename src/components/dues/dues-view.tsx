@@ -463,21 +463,33 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                               {p.note ? ` · ${p.note}` : ""}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                            aria-label="কিস্তি মুছুন"
-                            disabled={isDeleting}
-                            onClick={() =>
-                              setDeletePaymentTarget({
-                                dueCounterparty: due.counterpartyName,
-                                payment: p,
-                              })
-                            }
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 shrink-0"
+                              aria-label="কিস্তি সম্পাদনা"
+                              disabled={isDeleting}
+                              onClick={() => openPaymentDrawer(due, p)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                              aria-label="কিস্তি মুছুন"
+                              disabled={isDeleting}
+                              onClick={() =>
+                                setDeletePaymentTarget({
+                                  dueCounterparty: due.counterpartyName,
+                                  payment: p,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>

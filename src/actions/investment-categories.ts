@@ -64,6 +64,66 @@ export async function createInvestmentCategoryAction(input: {
   }
 }
 
+export async function updateInvestmentCategoryAction(input: {
+  id: string;
+  name: string;
+}): Promise<ActionResult<{ id: string; name: string }>> {
+  const user = await requireUser();
+  const name = input.name.trim();
+  if (!name) {
+    return {
+      ok: false,
+      error: "ক্যাটাগরির নাম লিখুন",
+      fieldErrors: { name: "ক্যাটাগরির নাম লিখুন" },
+    };
+  }
+  if (name.length > 50) {
+    return {
+      ok: false,
+      error: "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে",
+      fieldErrors: { name: "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে" },
+    };
+  }
+
+  try {
+    const existing = await prisma.investmentCategory.findFirst({
+      where: { id: input.id, userId: user.id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return { ok: false, error: "ক্যাটাগরি খুঁজে পাওয়া যায়নি" };
+    }
+
+    const duplicate = await prisma.investmentCategory.findFirst({
+      where: {
+        userId: user.id,
+        name,
+        id: { not: existing.id },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return {
+        ok: false,
+        error: "এই নামে একটি বিনিয়োগ ক্যাটাগরি ইতিমধ্যে আছে",
+        fieldErrors: { name: "এই ক্যাটাগরি আগে থেকেই আছে" },
+      };
+    }
+
+    const updated = await prisma.investmentCategory.update({
+      where: { id: existing.id },
+      data: { name },
+      select: { id: true, name: true },
+    });
+
+    revalidatePath("/", "layout");
+    return { ok: true, message: "বিনিয়োগ ক্যাটাগরি হালনাগাদ হয়েছে", data: updated };
+  } catch (err) {
+    console.error("updateInvestmentCategoryAction error:", err);
+    return { ok: false, error: "ক্যাটাগরি হালনাগাদ করা যায়নি" };
+  }
+}
+
 export async function deleteInvestmentCategoryAction(
   categoryId: string
 ): Promise<ActionResult> {

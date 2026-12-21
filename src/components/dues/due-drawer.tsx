@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBDT, minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
+import { dueRecordSchema, extractFieldErrors } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
 interface DueDrawerProps {
@@ -70,6 +71,29 @@ export function DueDrawer({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
+
+    const clientCheck = dueRecordSchema.safeParse({
+      id: editingDue?.id,
+      direction,
+      counterpartyName,
+      counterpartyPhone: counterpartyPhone || null,
+      principal,
+      dueDate: dueDate || null,
+      note,
+    });
+    if (!clientCheck.success) {
+      const errs = extractFieldErrors(clientCheck.error);
+      setFieldErrors(errs);
+      toast.error(Object.values(errs)[0] ?? "সঠিক তথ্য দিন");
+      return;
+    }
+
+    if (editingDue && clientCheck.data.principal < editingDue.settledMinor) {
+      const msg = `মোট পরিমাণ পরিশোধিত টাকার (${formatBDT(editingDue.settledMinor)}) চেয়ে কম হতে পারবে না`;
+      setFieldErrors({ principal: msg });
+      toast.error(msg);
+      return;
+    }
 
     startTransition(async () => {
       const res = await saveDueRecordAction({
@@ -159,10 +183,22 @@ export function DueDrawer({
               id="due-phone"
               type="tel"
               inputMode="tel"
+              maxLength={25}
               placeholder="যেমন: 017XX-XXXXXX"
               value={counterpartyPhone}
-              onChange={(e) => setCounterpartyPhone(e.target.value)}
+              aria-invalid={!!fieldErrors.counterpartyPhone}
+              onChange={(e) => {
+                setCounterpartyPhone(e.target.value);
+                if (fieldErrors.counterpartyPhone) {
+                  setFieldErrors((p) => ({ ...p, counterpartyPhone: "" }));
+                }
+              }}
             />
+            {fieldErrors.counterpartyPhone && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.counterpartyPhone}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -198,24 +234,42 @@ export function DueDrawer({
               type="date"
               max={getTodayDhakaISO()}
               value={dueDate}
+              aria-invalid={!!fieldErrors.dueDate}
               onChange={(e) => {
                 const max = getTodayDhakaISO();
                 const next = e.target.value;
                 setDueDate(next && next > max ? max : next);
+                if (fieldErrors.dueDate) setFieldErrors((p) => ({ ...p, dueDate: "" }));
               }}
             />
+            {fieldErrors.dueDate && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.dueDate}</p>
+            )}
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="due-note">নোট (ঐচ্ছিক)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="due-note">নোট (ঐচ্ছিক)</Label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {note.length}/300
+              </span>
+            </div>
             <Textarea
               id="due-note"
+              maxLength={300}
               placeholder="কী কারণে বাকি বা দেনা..."
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              aria-invalid={!!fieldErrors.note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (fieldErrors.note) setFieldErrors((p) => ({ ...p, note: "" }));
+              }}
               rows={2}
               className="min-h-[72px]"
             />
+            {fieldErrors.note && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.note}</p>
+            )}
           </div>
 
           <Button

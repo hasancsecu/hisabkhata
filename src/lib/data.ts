@@ -451,6 +451,7 @@ export interface ReportData {
   }>;
   transactions: Array<{
     id: string;
+    categoryId: string | null;
     type: TransactionType;
     amountMinor: number;
     occurredAt: string;
@@ -629,6 +630,7 @@ export async function getReportData(
     incomeCategories: buildBreakdown(incomeCatMap, incomeMinor),
     transactions: transactions.map((tx) => ({
       id: tx.id,
+      categoryId: tx.categoryId,
       type: tx.type,
       amountMinor: tx.amountMinor,
       occurredAt: tx.occurredAt.toISOString(),

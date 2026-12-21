@@ -92,7 +92,11 @@ export const dueRecordSchema = z.object({
     .trim()
     .max(25, "ফোন নম্বর সর্বোচ্চ ২৫ অক্ষরের হতে পারে")
     .optional()
-    .nullable(),
+    .nullable()
+    .refine(
+      (val) => !val || /^[০-৯0-9+\-\s()]{7,20}$/.test(val),
+      "সঠিক ফোন নম্বর লিখুন (৭–২০ সংখ্যা)"
+    ),
   principal: amountMinorField,
   dueDate: z
     .string()
@@ -111,6 +115,7 @@ export const dueRecordSchema = z.object({
 });
 
 export const duePaymentSchema = z.object({
+  id: z.string().optional(),
   dueRecordId: z.string().min(1, "বাকি রেকর্ড নির্বাচন করা হয়নি"),
   amount: amountMinorField,
   paidAt: z

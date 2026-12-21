@@ -59,6 +59,67 @@ export async function createCategoryAction(input: {
   }
 }
 
+export async function updateCategoryAction(input: {
+  id: string;
+  name: string;
+}): Promise<ActionResult<{ id: string; name: string }>> {
+  const user = await requireUser();
+  const name = input.name.trim();
+  if (!name) {
+    return {
+      ok: false,
+      error: "ক্যাটাগরির নাম লিখুন",
+      fieldErrors: { name: "ক্যাটাগরির নাম লিখুন" },
+    };
+  }
+  if (name.length > 50) {
+    return {
+      ok: false,
+      error: "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে",
+      fieldErrors: { name: "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে" },
+    };
+  }
+
+  try {
+    const existing = await prisma.category.findFirst({
+      where: { id: input.id, userId: user.id },
+      select: { id: true, type: true },
+    });
+    if (!existing) {
+      return { ok: false, error: "ক্যাটাগরি খুঁজে পাওয়া যায়নি" };
+    }
+
+    const duplicate = await prisma.category.findFirst({
+      where: {
+        userId: user.id,
+        type: existing.type,
+        name,
+        id: { not: existing.id },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return {
+        ok: false,
+        error: "এই নামে একটি ক্যাটাগরি ইতিমধ্যে আছে",
+        fieldErrors: { name: "এই ক্যাটাগরি আগে থেকেই আছে" },
+      };
+    }
+
+    const updated = await prisma.category.update({
+      where: { id: existing.id },
+      data: { name },
+      select: { id: true, name: true },
+    });
+
+    revalidatePath("/", "layout");
+    return { ok: true, message: "ক্যাটাগরির নাম হালনাগাদ হয়েছে", data: updated };
+  } catch (err) {
+    console.error("updateCategoryAction error:", err);
+    return { ok: false, error: "ক্যাটাগরি হালনাগাদ করা যায়নি" };
+  }
+}
+
 export async function deleteCategoryAction(categoryId: string): Promise<ActionResult> {
   const user = await requireUser();
 

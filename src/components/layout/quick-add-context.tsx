@@ -9,7 +9,11 @@ import type {
 } from "@/components/transactions/transaction-drawer";
 import { TransactionDrawer } from "@/components/transactions/transaction-drawer";
 import { DueDrawer } from "@/components/dues/due-drawer";
-import { PaymentDrawer, type PaymentTargetDue } from "@/components/dues/payment-drawer";
+import {
+  PaymentDrawer,
+  type EditablePayment,
+  type PaymentTargetDue,
+} from "@/components/dues/payment-drawer";
 import {
   InvestmentDrawer,
   type EditableInvestment,
@@ -41,7 +45,7 @@ interface QuickAddContextValue {
     direction?: DueDirection;
     due?: EditableDueRecord | null;
   }) => void;
-  openPaymentDrawer: (due: PaymentTargetDue) => void;
+  openPaymentDrawer: (due: PaymentTargetDue, editingPayment?: EditablePayment | null) => void;
   openInvestmentDrawer: (opts?: {
     investment?: EditableInvestment | null;
   }) => void;
@@ -80,6 +84,7 @@ export function QuickAddProvider({
 
   const [payOpen, setPayOpen] = React.useState(false);
   const [payTarget, setPayTarget] = React.useState<PaymentTargetDue | null>(null);
+  const [editingPayment, setEditingPayment] = React.useState<EditablePayment | null>(null);
 
   const [invOpen, setInvOpen] = React.useState(false);
   const [editingInv, setEditingInv] = React.useState<EditableInvestment | null>(null);
@@ -106,10 +111,14 @@ export function QuickAddProvider({
     []
   );
 
-  const openPaymentDrawer = React.useCallback((due: PaymentTargetDue) => {
-    setPayTarget(due);
-    setPayOpen(true);
-  }, []);
+  const openPaymentDrawer = React.useCallback(
+    (due: PaymentTargetDue, payment?: EditablePayment | null) => {
+      setPayTarget(due);
+      setEditingPayment(payment ?? null);
+      setPayOpen(true);
+    },
+    []
+  );
 
   const openInvestmentDrawer = React.useCallback(
     (opts?: { investment?: EditableInvestment | null }) => {
@@ -259,6 +268,7 @@ export function QuickAddProvider({
         open={payOpen}
         onOpenChange={setPayOpen}
         due={payTarget}
+        editingPayment={editingPayment}
         useBengaliDigits={useBengaliDigits}
       />
 

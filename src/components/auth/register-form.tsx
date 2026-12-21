@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { registerAction } from "@/actions/auth";
+import { extractFieldErrors, registerSchema } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,19 @@ export function RegisterForm() {
     e.preventDefault();
     setFieldErrors({});
     setFormError(null);
+
+    const clientCheck = registerSchema.safeParse({
+      name,
+      email,
+      password,
+      confirmPassword,
+    });
+    if (!clientCheck.success) {
+      const errs = extractFieldErrors(clientCheck.error);
+      setFieldErrors(errs);
+      setFormError(Object.values(errs)[0] ?? "তথ্যগুলো সঠিকভাবে পূরণ করুন");
+      return;
+    }
 
     startTransition(async () => {
       const res = await registerAction({ name, email, password, confirmPassword });

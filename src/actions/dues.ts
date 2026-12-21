@@ -135,6 +135,7 @@ export async function deleteDueRecordAction(dueRecordId: string): Promise<Action
 }
 
 export async function addDuePaymentAction(input: {
+  id?: string;
   dueRecordId: string;
   amount: string;
   paidAt: string;
@@ -161,6 +162,51 @@ export async function addDuePaymentAction(input: {
 
       if (!record) {
         return { ok: false as const, error: "বাকির রেকর্ডটি খুঁজে পাওয়া যায়নি" };
+      }
+
+      // Edit existing payment atomically
+      if (parsed.data.id) {
+        const existingPayment = await tx.duePayment.findFirst({
+          where: { id: parsed.data.id, dueRecordId: record.id, userId: user.id },
+        });
+        if (!existingPayment) {
+          return { ok: false as const, error: "পরিশোধের রেকর্ডটি খুঁজে পাওয়া যায়নি" };
+        }
+
+        const otherSettled = Math.max(0, record.settledMinor - existingPayment.amountMinor);
+        const maxAllowed = Math.max(0, record.principalMinor - otherSettled);
+
+        if (parsed.data.amount > maxAllowed) {
+          return {
+            ok: false as const,
+            error: `সর্বোচ্চ ${formatBDT(maxAllowed, user.useBengaliDigits)} দিতে পারবেন`,
+            fieldErrors: {
+              amount: `সর্বোচ্চ ${formatBDT(maxAllowed, user.useBengaliDigits)} দিতে পারবেন`,
+            },
+          };
+        }
+
+        await tx.duePayment.update({
+          where: { id: existingPayment.id },
+          data: {
+            amountMinor: parsed.data.amount,
+            paidAt,
+            note: parsed.data.note,
+          },
+        });
+
+        const newSettled = otherSettled + parsed.data.amount;
+        const newStatus = computeDueStatus(record.principalMinor, newSettled);
+
+        await tx.dueRecord.update({
+          where: { id: record.id },
+          data: {
+            settledMinor: newSettled,
+            status: newStatus,
+          },
+        });
+
+        return { ok: true as const, status: newStatus, edited: true as const };
       }
 
       const remainingMinor = Math.max(0, record.principalMinor - record.settledMinor);
@@ -199,7 +245,7 @@ export async function addDuePaymentAction(input: {
         },
       });
 
-      return { ok: true as const, status: newStatus };
+      return { ok: true as const, status: newStatus, edited: false as const };
     });
 
     if (!txResult.ok) {
@@ -213,8 +259,9 @@ export async function addDuePaymentAction(input: {
     revalidatePath("/", "layout");
     return {
       ok: true,
-      message:
-        txResult.status === "SETTLED"
+      message: txResult.edited
+        ? "কিস্তি/পরিশোধের তথ্য হালনাগাদ হয়েছে"
+        : txResult.status === "SETTLED"
           ? "সম্পূর্ণ হিসাব পরিশোধিত হয়েছে!"
           : "কিস্তি/পরিশোধ সফলভাবে যোগ হয়েছে",
     };
