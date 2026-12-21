@@ -153,7 +153,7 @@ export function InvestmentsView({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-indigo-200/70 bg-indigo-50/40 dark:border-indigo-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-indigo-500/[0.08] dark:to-card">
+        <Card className="border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 to-card dark:border-indigo-500/25 dark:bg-card dark:from-indigo-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-indigo-800 dark:text-indigo-300 sm:text-xs">
               মোট বিনিয়োগ

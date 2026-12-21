@@ -168,7 +168,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
 
       {/* Summary Banner */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-sky-200/70 bg-sky-50/40 dark:border-sky-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-sky-500/[0.08] dark:to-card">
+        <Card className="border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card dark:border-sky-500/25 dark:bg-card dark:from-sky-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-sky-800 dark:text-sky-300 sm:text-xs">
               মোট পাওনা
@@ -178,7 +178,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-amber-200/70 bg-amber-50/40 dark:border-amber-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-amber-500/[0.08] dark:to-card">
+        <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card dark:border-amber-500/25 dark:bg-card dark:from-amber-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-amber-800 dark:text-amber-300 sm:text-xs">
               মোট দেনা

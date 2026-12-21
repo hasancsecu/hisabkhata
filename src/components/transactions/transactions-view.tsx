@@ -178,7 +178,7 @@ export function TransactionsView({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-emerald-500/[0.08] dark:to-card">
+        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-500/25 dark:bg-card dark:from-emerald-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-muted-foreground sm:text-xs">মোট আয়</div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-lg">
@@ -186,7 +186,7 @@ export function TransactionsView({
             </div>
           </CardContent>
         </Card>
-        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-rose-500/[0.08] dark:to-card">
+        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-500/25 dark:bg-card dark:from-rose-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-muted-foreground sm:text-xs">মোট ব্যয়</div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400 sm:text-lg">

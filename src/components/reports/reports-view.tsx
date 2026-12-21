@@ -269,7 +269,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
 
       {/* KPI Summary Grid */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-emerald-500/[0.08] dark:to-card">
+        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-500/25 dark:bg-card dark:from-emerald-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট আয়</span>
@@ -281,7 +281,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-rose-500/[0.08] dark:to-card">
+        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-500/25 dark:bg-card dark:from-rose-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট ব্যয়</span>
@@ -335,7 +335,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
       </div>
 
       {/* Period Investments / Savings Highlight (outside Income & Expense) */}
-      <Card className="border-violet-200/70 dark:border-violet-500/25 dark:bg-card dark:bg-gradient-to-r dark:from-violet-500/[0.08] dark:to-card">
+      <Card className="border-indigo-200/70 bg-gradient-to-r from-indigo-50/80 via-card to-card dark:border-indigo-500/25 dark:bg-card dark:from-indigo-500/[0.08] dark:via-card dark:to-card">
         <CardContent className="flex items-center justify-between gap-3 p-3.5 sm:p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
