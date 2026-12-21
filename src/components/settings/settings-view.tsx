@@ -42,7 +42,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { CATEGORY_COLOR_PALETTE } from "@/lib/constants";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { formatBDT } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,6 @@ export function SettingsView({
 
   const [catName, setCatName] = React.useState("");
   const [catType, setCatType] = React.useState<CategoryGroupType>("EXPENSE");
-  const [catColor, setCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
   const [deleteCategoryTarget, setDeleteCategoryTarget] =
     React.useState<DeleteCategoryTarget | null>(null);
   const [isSavingCat, startSaveCat] = React.useTransition();
@@ -111,12 +110,12 @@ export function SettingsView({
         catType === "INVESTMENT"
           ? await createInvestmentCategoryAction({
               name: catName,
-              color: catColor,
+              color: CATEGORY_FIXED_COLORS.INVESTMENT,
             })
           : await createCategoryAction({
               name: catName,
               type: catType,
-              color: catColor,
+              color: CATEGORY_FIXED_COLORS[catType],
             });
       if (!res.ok) {
         toast.error(res.error);
@@ -319,24 +318,6 @@ export function SettingsView({
                 <span>যোগ</span>
               </Button>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORY_COLOR_PALETTE.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => setCatColor(hex)}
-                  aria-label={`রঙ ${hex}`}
-                  className={cn(
-                    "h-7 w-7 rounded-full border-2 transition-transform",
-                    catColor === hex
-                      ? "scale-110 border-foreground"
-                      : "border-transparent hover:scale-105"
-                  )}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
           </form>
 
           {/* Income categories */}
@@ -352,7 +333,7 @@ export function SettingsView({
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: cat.color }}
+                    style={{ backgroundColor: CATEGORY_FIXED_COLORS.INCOME }}
                   />
                   <span>{cat.name}</span>
                   <button
@@ -389,7 +370,7 @@ export function SettingsView({
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: cat.color }}
+                    style={{ backgroundColor: CATEGORY_FIXED_COLORS.EXPENSE }}
                   />
                   <span>{cat.name}</span>
                   <button
@@ -436,7 +417,7 @@ export function SettingsView({
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: cat.color }}
+                      style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                     />
                     <span>{cat.name}</span>
                     <button

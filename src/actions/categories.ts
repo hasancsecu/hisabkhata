@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { categorySchema, extractFieldErrors, type ActionResult } from "@/lib/validators";
@@ -8,10 +9,11 @@ import { categorySchema, extractFieldErrors, type ActionResult } from "@/lib/val
 export async function createCategoryAction(input: {
   name: string;
   type: "INCOME" | "EXPENSE";
-  color: string;
+  color?: string;
 }): Promise<ActionResult<{ id: string; name: string; type: "INCOME" | "EXPENSE"; color: string }>> {
   const user = await requireUser();
-  const parsed = categorySchema.safeParse(input);
+  const fixedColor = CATEGORY_FIXED_COLORS[input.type];
+  const parsed = categorySchema.safeParse({ ...input, color: fixedColor });
 
   if (!parsed.success) {
     return {
@@ -44,7 +46,7 @@ export async function createCategoryAction(input: {
         userId: user.id,
         name: parsed.data.name,
         type: parsed.data.type,
-        color: parsed.data.color,
+        color: fixedColor,
       },
       select: { id: true, name: true, type: true, color: true },
     });

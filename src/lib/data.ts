@@ -38,10 +38,11 @@ export async function getUserInvestmentCategories(userId: string) {
 export interface DashboardSummary {
   totalIncomeMinor: number;
   totalExpenseMinor: number;
-  netBalanceMinor: number;
+  netBalanceMinor: number; // available cash = income - expense - investment
   monthIncomeMinor: number;
   monthExpenseMinor: number;
-  monthNetMinor: number;
+  monthNetMinor: number; // month available cash = income - expense - investment
+  totalWealthMinor: number; // available cash + total investment (= income - expense)
   totalPayableRemainingMinor: number;
   totalReceivableRemainingMinor: number;
   netDuePositionMinor: number; // receivable - payable
@@ -230,21 +231,30 @@ export async function getDashboardData(
     expenseMinor: b.expenseMinor,
   }));
 
+  const totalInvestmentMinor = Number(allInvestAgg._sum.amountMinor ?? 0);
+  const monthInvestmentMinor = Number(monthInvestAgg._sum.amountMinor ?? 0);
+  const investmentCount = Number(allInvestAgg._count.id ?? 0);
+  const availableCashMinor = totalIncomeMinor - totalExpenseMinor - totalInvestmentMinor;
+  const monthAvailableCashMinor =
+    monthIncomeMinor - monthExpenseMinor - monthInvestmentMinor;
+  const totalWealthMinor = totalIncomeMinor - totalExpenseMinor;
+
   return {
     totalIncomeMinor,
     totalExpenseMinor,
-    netBalanceMinor: totalIncomeMinor - totalExpenseMinor,
+    netBalanceMinor: availableCashMinor,
     monthIncomeMinor,
     monthExpenseMinor,
-    monthNetMinor: monthIncomeMinor - monthExpenseMinor,
+    monthNetMinor: monthAvailableCashMinor,
+    totalWealthMinor,
     totalPayableRemainingMinor,
     totalReceivableRemainingMinor,
     netDuePositionMinor: totalReceivableRemainingMinor - totalPayableRemainingMinor,
     openPayableCount,
     openReceivableCount,
-    totalInvestmentMinor: Number(allInvestAgg._sum.amountMinor ?? 0),
-    monthInvestmentMinor: Number(monthInvestAgg._sum.amountMinor ?? 0),
-    investmentCount: Number(allInvestAgg._count.id ?? 0),
+    totalInvestmentMinor,
+    monthInvestmentMinor,
+    investmentCount,
     recentTransactions: recentTx.map((t) => ({
       id: t.id,
       type: t.type,
@@ -410,7 +420,8 @@ export interface ReportData {
   totals: {
     incomeMinor: number;
     expenseMinor: number;
-    netMinor: number;
+    netMinor: number; // available cash = income - expense - investment
+    totalWealthMinor: number; // available cash + investment (= income - expense)
     txCount: number;
     savingsRate: number;
     investmentMinor: number;
@@ -591,9 +602,13 @@ export async function getReportData(
         percent: total > 0 ? Math.round((item.amountMinor / total) * 100) : 0,
       }));
 
-  const netMinor = incomeMinor - expenseMinor;
+  const investmentMinor = Number(investAgg._sum.amountMinor ?? 0);
+  const investmentCount = Number(investAgg._count.id ?? 0);
+  const totalWealthMinor = incomeMinor - expenseMinor;
+  const netMinor = totalWealthMinor - investmentMinor;
+  // Both unspent cash and investments count as true savings (investments are not expenses)
   const savingsRate =
-    incomeMinor > 0 ? Math.round(((incomeMinor - expenseMinor) / incomeMinor) * 100) : 0;
+    incomeMinor > 0 ? Math.round((totalWealthMinor / incomeMinor) * 100) : 0;
 
   return {
     mode: range.mode,
@@ -603,10 +618,11 @@ export async function getReportData(
       incomeMinor,
       expenseMinor,
       netMinor,
+      totalWealthMinor,
       txCount: transactions.length,
       savingsRate,
-      investmentMinor: Number(investAgg._sum.amountMinor ?? 0),
-      investmentCount: Number(investAgg._count.id ?? 0),
+      investmentMinor,
+      investmentCount,
     },
     series,
     expenseCategories: buildBreakdown(expenseCatMap, expenseMinor),

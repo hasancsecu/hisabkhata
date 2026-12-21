@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { formatBDT, formatDigits } from "@/lib/currency";
 import { formatDhakaDate, getCurrentMonthDhakaISO } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
@@ -273,7 +274,7 @@ export function TransactionsView({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: cat.color }}
+                        style={{ backgroundColor: CATEGORY_FIXED_COLORS[cat.type] }}
                       />
                       <span>{cat.name}</span>
                     </span>
@@ -440,8 +441,9 @@ export function TransactionsView({
                             <span
                               className="h-2.5 w-2.5 rounded-full"
                               style={{
-                                backgroundColor:
-                                  tx.categoryColor ?? (isIncome ? "#10b981" : "#f43f5e"),
+                                backgroundColor: isIncome
+                                  ? CATEGORY_FIXED_COLORS.INCOME
+                                  : CATEGORY_FIXED_COLORS.EXPENSE,
                               }}
                             />
                             {tx.categoryName ?? "ক্যাটাগরিবিহীন"}

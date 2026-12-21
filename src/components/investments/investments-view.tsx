@@ -31,7 +31,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
-  INVESTMENT_TYPE_COLORS,
+  CATEGORY_FIXED_COLORS,
   INVESTMENT_TYPE_LABELS,
   INVESTMENT_TYPE_SHORT_LABELS,
   INVESTMENT_TYPES,
@@ -202,7 +202,7 @@ export function InvestmentsView({
                   <span className="flex items-center gap-2 font-medium">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: INVESTMENT_TYPE_COLORS[entry.type] }}
+                      style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                     />
                     {INVESTMENT_TYPE_LABELS[entry.type]}
                   </span>
@@ -218,7 +218,7 @@ export function InvestmentsView({
                     className="h-full rounded-full transition-all"
                     style={{
                       width: `${entry.percent}%`,
-                      backgroundColor: INVESTMENT_TYPE_COLORS[entry.type],
+                      backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT,
                     }}
                   />
                 </div>
@@ -324,7 +324,6 @@ export function InvestmentsView({
           {/* Mobile Scannable Cards */}
           <div className="space-y-2.5 sm:hidden">
             {paginatedItems.map((inv) => {
-              const color = INVESTMENT_TYPE_COLORS[inv.type];
               return (
                 <Card key={inv.id}>
                   <CardContent className="p-3.5">
@@ -332,7 +331,7 @@ export function InvestmentsView({
                       <div className="flex min-w-0 items-start gap-2.5">
                         <span
                           className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
-                          style={{ backgroundColor: color }}
+                          style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                         >
                           <Landmark className="h-5 w-5" />
                         </span>
@@ -418,10 +417,7 @@ export function InvestmentsView({
                         <span className="inline-flex items-center gap-2 text-xs font-medium">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
-                            style={{
-                              backgroundColor:
-                                inv.categoryColor ?? INVESTMENT_TYPE_COLORS[inv.type],
-                            }}
+                            style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                           />
                           {inv.categoryName ?? INVESTMENT_TYPE_SHORT_LABELS[inv.type]}
                         </span>

@@ -3,6 +3,18 @@ import type { DueDirection, DueStatus, InvestmentType, TransactionType } from "@
 export const APP_NAME = "হিসাবখাতা";
 export const APP_TAGLINE = "ব্যক্তিগত আয়-ব্যয় ও বাকি/দেনা হিসাব";
 
+/**
+ * Fixed 3-color semantic system for all categories:
+ * - Income: Green (#10b981)
+ * - Expense: Red (#ef4444)
+ * - Investment: Indigo (#6366f1)
+ */
+export const CATEGORY_FIXED_COLORS = {
+  INCOME: "#10b981",
+  EXPENSE: "#ef4444",
+  INVESTMENT: "#6366f1",
+} as const;
+
 export interface DefaultCategorySeed {
   name: string;
   type: TransactionType;
@@ -10,42 +22,31 @@ export interface DefaultCategorySeed {
 }
 
 export const DEFAULT_CATEGORIES: DefaultCategorySeed[] = [
-  // আয় (Income)
-  { name: "বেতন", type: "INCOME", color: "#10b981" },
-  { name: "ব্যবসা", type: "INCOME", color: "#059669" },
-  { name: "ফ্রিল্যান্সিং", type: "INCOME", color: "#14b8a6" },
-  { name: "বোনাস ও উপহার", type: "INCOME", color: "#22c55e" },
-  { name: "বিনিয়োগ লভ্যাংশ", type: "INCOME", color: "#06b6d4" },
-  { name: "অন্যান্য আয়", type: "INCOME", color: "#34d399" },
+  // আয় (Income — Green)
+  { name: "বেতন", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
+  { name: "ব্যবসা", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
+  { name: "ফ্রিল্যান্সিং", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
+  { name: "বোনাস ও উপহার", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
+  { name: "বিনিয়োগ লভ্যাংশ", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
+  { name: "অন্যান্য আয়", type: "INCOME", color: CATEGORY_FIXED_COLORS.INCOME },
 
-  // ব্যয় (Expense)
-  { name: "বাজার", type: "EXPENSE", color: "#f43f5e" },
-  { name: "বাসা ভাড়া", type: "EXPENSE", color: "#e11d48" },
-  { name: "যাতায়াত", type: "EXPENSE", color: "#f97316" },
-  { name: "বিল (বিদ্যুৎ/গ্যাস/পানি)", type: "EXPENSE", color: "#eab308" },
-  { name: "ইন্টারনেট ও মোবাইল", type: "EXPENSE", color: "#8b5cf6" },
-  { name: "চিকিৎসা", type: "EXPENSE", color: "#ef4444" },
-  { name: "শিক্ষা", type: "EXPENSE", color: "#3b82f6" },
-  { name: "খাবার ও রেস্টুরেন্ট", type: "EXPENSE", color: "#ec4899" },
-  { name: "কেনাকাটা", type: "EXPENSE", color: "#a855f7" },
-  { name: "অন্যান্য ব্যয়", type: "EXPENSE", color: "#64748b" },
+  // ব্যয় (Expense — Red)
+  { name: "বাজার", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "বাসা ভাড়া", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "যাতায়াত", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "বিল (বিদ্যুৎ/গ্যাস/পানি)", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "ইন্টারনেট ও মোবাইল", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "চিকিৎসা", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "শিক্ষা", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "খাবার ও রেস্টুরেন্ট", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "কেনাকাটা", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
+  { name: "অন্যান্য ব্যয়", type: "EXPENSE", color: CATEGORY_FIXED_COLORS.EXPENSE },
 ];
 
 export const CATEGORY_COLOR_PALETTE = [
-  "#10b981",
-  "#059669",
-  "#14b8a6",
-  "#06b6d4",
-  "#3b82f6",
-  "#6366f1",
-  "#8b5cf6",
-  "#a855f7",
-  "#ec4899",
-  "#f43f5e",
-  "#ef4444",
-  "#f97316",
-  "#eab308",
-  "#64748b",
+  CATEGORY_FIXED_COLORS.INCOME,
+  CATEGORY_FIXED_COLORS.EXPENSE,
+  CATEGORY_FIXED_COLORS.INVESTMENT,
 ] as const;
 
 export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
@@ -100,12 +101,12 @@ export const INVESTMENT_TYPE_SHORT_LABELS: Record<InvestmentType, string> = {
 };
 
 export const INVESTMENT_TYPE_COLORS: Record<InvestmentType, string> = {
-  BANK_DEPOSIT: "#8b5cf6",
-  MUTUAL_FUND: "#6366f1",
-  SANCHAYPATRA: "#0ea5e9",
-  STOCK: "#14b8a6",
-  GOLD: "#eab308",
-  OTHER: "#64748b",
+  BANK_DEPOSIT: CATEGORY_FIXED_COLORS.INVESTMENT,
+  MUTUAL_FUND: CATEGORY_FIXED_COLORS.INVESTMENT,
+  SANCHAYPATRA: CATEGORY_FIXED_COLORS.INVESTMENT,
+  STOCK: CATEGORY_FIXED_COLORS.INVESTMENT,
+  GOLD: CATEGORY_FIXED_COLORS.INVESTMENT,
+  OTHER: CATEGORY_FIXED_COLORS.INVESTMENT,
 };
 
 export const INVESTMENT_TYPES: InvestmentType[] = [
@@ -123,13 +124,13 @@ export interface DefaultInvestmentCategorySeed {
 }
 
 export const DEFAULT_INVESTMENT_CATEGORIES: DefaultInvestmentCategorySeed[] = [
-  { name: "ব্যাংক ডিপোজিট / ডিপিএস", color: "#8b5cf6" },
-  { name: "এফডিআর (FDR)", color: "#7c3aed" },
-  { name: "মিউচুয়াল ফান্ড", color: "#6366f1" },
-  { name: "সঞ্চয়পত্র", color: "#0ea5e9" },
-  { name: "শেয়ার বাজার", color: "#14b8a6" },
-  { name: "স্বর্ণ ও মূল্যবান সম্পদ", color: "#eab308" },
-  { name: "অন্যান্য বিনিয়োগ", color: "#64748b" },
+  { name: "ব্যাংক ডিপোজিট / ডিপিএস", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "এফডিআর (FDR)", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "মিউচুয়াল ফান্ড", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "সঞ্চয়পত্র", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "শেয়ার বাজার", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "স্বর্ণ ও মূল্যবান সম্পদ", color: CATEGORY_FIXED_COLORS.INVESTMENT },
+  { name: "অন্যান্য বিনিয়োগ", color: CATEGORY_FIXED_COLORS.INVESTMENT },
 ];
 
 export const MAX_AMOUNT_MINOR = 2_000_000_000; // ৳ ২,০০,০০,০০০ (safe within Postgres INT)

@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORY_COLOR_PALETTE } from "@/lib/constants";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,6 @@ export function TransactionDrawer({
   const [localCategories, setLocalCategories] = React.useState<CategoryOption[]>(categories);
   const [showNewCategory, setShowNewCategory] = React.useState(false);
   const [newCatName, setNewCatName] = React.useState("");
-  const [newCatColor, setNewCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
   const [newCatError, setNewCatError] = React.useState<string | null>(null);
   const [isCreatingCat, startCreateCat] = React.useTransition();
 
@@ -87,9 +86,6 @@ export function TransactionDrawer({
     setShowNewCategory(false);
     setNewCatName("");
     setNewCatError(null);
-    setNewCatColor(
-      (editingTransaction?.type ?? defaultType) === "INCOME" ? "#10b981" : "#f43f5e"
-    );
     if (editingTransaction) {
       setType(editingTransaction.type);
       setAmount(minorToInputString(editingTransaction.amountMinor));
@@ -113,7 +109,6 @@ export function TransactionDrawer({
   // Reset category if type switches to one that doesn't contain the selected category
   const handleTypeChange = (nextType: TransactionType) => {
     setType(nextType);
-    setNewCatColor(nextType === "INCOME" ? "#10b981" : "#f43f5e");
     setNewCatError(null);
     if (
       categoryId !== "NONE" &&
@@ -135,7 +130,7 @@ export function TransactionDrawer({
       const res = await createCategoryAction({
         name: trimmed,
         type,
-        color: newCatColor,
+        color: CATEGORY_FIXED_COLORS[type],
       });
 
       if (!res.ok || !res.data) {
@@ -319,23 +314,6 @@ export function TransactionDrawer({
                     )}
                   </Button>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {CATEGORY_COLOR_PALETTE.map((hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      onClick={() => setNewCatColor(hex)}
-                      aria-label={`রঙ ${hex}`}
-                      className={cn(
-                        "h-6 w-6 rounded-full border-2 transition-transform",
-                        newCatColor === hex
-                          ? "scale-110 border-foreground"
-                          : "border-transparent hover:scale-105"
-                      )}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
                 {newCatError && (
                   <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
                 )}
@@ -353,7 +331,7 @@ export function TransactionDrawer({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: cat.color }}
+                        style={{ backgroundColor: CATEGORY_FIXED_COLORS[cat.type] }}
                       />
                       <span>{cat.name}</span>
                     </span>

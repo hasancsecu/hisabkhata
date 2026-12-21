@@ -231,7 +231,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
         <Card>
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">নিট ব্যালেন্স</span>
+              <span className="text-xs text-muted-foreground">হাতে থাকা নগদ</span>
               <Wallet className="h-4 w-4 text-primary" />
             </div>
             <div
@@ -243,6 +243,9 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
               )}
             >
               {formatBDT(data.totals.netMinor, useBengaliDigits, { showSign: true })}
+            </div>
+            <div className="mt-0.5 text-[10px] text-muted-foreground">
+              আয় − ব্যয় − বিনিয়োগ
             </div>
           </CardContent>
         </Card>
@@ -271,8 +274,14 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
               <div className="text-xs font-medium text-violet-800 dark:text-violet-300">
                 এই সময়কালে সঞ্চয় ও বিনিয়োগ (আয়-ব্যয় বহির্ভূত)
               </div>
-              <div className="text-xs text-muted-foreground">
-                মোট {formatDigits(data.totals.investmentCount, useBengaliDigits)}টি জমা এন্ট্রি
+              <div className="text-xs text-muted-foreground tabular-nums">
+                {formatDigits(data.totals.investmentCount, useBengaliDigits)}টি জমা · মোট
+                সম্পদ (নগদ + বিনিয়োগ):{" "}
+                <strong className="text-foreground">
+                  {formatBDT(data.totals.totalWealthMinor, useBengaliDigits, {
+                    showSign: true,
+                  })}
+                </strong>
               </div>
             </div>
           </div>

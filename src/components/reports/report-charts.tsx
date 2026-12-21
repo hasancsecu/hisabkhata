@@ -15,6 +15,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ReportData } from "@/lib/data";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { formatBDT, formatBDTCompact, formatDigits } from "@/lib/currency";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -193,8 +194,18 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                         outerRadius="85%"
                         paddingAngle={2}
                       >
-                        {activeCategories.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} stroke="var(--card)" strokeWidth={2} />
+                        {activeCategories.map((entry, idx) => (
+                          <Cell
+                            key={entry.name}
+                            fill={
+                              pieType === "INCOME"
+                                ? CATEGORY_FIXED_COLORS.INCOME
+                                : CATEGORY_FIXED_COLORS.EXPENSE
+                            }
+                            fillOpacity={Math.max(0.28, 1 - idx * 0.14)}
+                            stroke="var(--card)"
+                            strokeWidth={2}
+                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -225,7 +236,7 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
               </div>
 
               <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                {activeCategories.map((cat) => (
+                {activeCategories.map((cat, idx) => (
                   <div
                     key={cat.name}
                     className="flex items-center justify-between gap-2 text-xs"
@@ -233,7 +244,13 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: cat.color }}
+                        style={{
+                          backgroundColor:
+                            pieType === "INCOME"
+                              ? CATEGORY_FIXED_COLORS.INCOME
+                              : CATEGORY_FIXED_COLORS.EXPENSE,
+                          opacity: Math.max(0.28, 1 - idx * 0.14),
+                        }}
                       />
                       <span className="truncate">{cat.name}</span>
                     </div>

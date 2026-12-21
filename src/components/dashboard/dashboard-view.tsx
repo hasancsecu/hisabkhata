@@ -181,12 +181,12 @@ export function DashboardView({
           </CardContent>
         </Card>
 
-        {/* নিট ব্যালেন্স */}
+        {/* হাতে থাকা নগদ (Available Cash) */}
         <Card className="border-border bg-card">
           <CardContent className="p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground sm:text-sm">
-                নিট ব্যালেন্স
+                হাতে থাকা নগদ
               </span>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
                 <Wallet className="h-4 w-4" />
@@ -203,7 +203,7 @@ export function DashboardView({
               {formatBDT(data.netBalanceMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              চলতি মাসে:{" "}
+              আয় − ব্যয় − বিনিয়োগ · এই মাসে:{" "}
               {formatBDT(data.monthNetMinor, useBengaliDigits, {
                 showSign: true,
               })}
@@ -302,7 +302,11 @@ export function DashboardView({
                 {formatBDT(data.totalInvestmentMinor, useBengaliDigits)}
               </div>
               <p className="text-[11px] text-muted-foreground tabular-nums">
-                এই মাসে জমা: {formatBDT(data.monthInvestmentMinor, useBengaliDigits)}
+                এই মাসে জমা: {formatBDT(data.monthInvestmentMinor, useBengaliDigits)} · মোট
+                সম্পদ (নগদ + বিনিয়োগ):{" "}
+                <strong className="text-foreground">
+                  {formatBDT(data.totalWealthMinor, useBengaliDigits)}
+                </strong>
               </p>
             </div>
           </div>

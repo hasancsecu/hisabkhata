@@ -25,14 +25,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  CATEGORY_COLOR_PALETTE,
-  INVESTMENT_TYPE_COLORS,
+  CATEGORY_FIXED_COLORS,
   INVESTMENT_TYPE_LABELS,
   INVESTMENT_TYPES,
 } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
-import { cn } from "@/lib/utils";
 
 export interface InvestmentCategoryOption {
   id: string;
@@ -82,7 +80,6 @@ export function InvestmentDrawer({
     React.useState<InvestmentCategoryOption[]>(investmentCategories);
   const [showNewCategory, setShowNewCategory] = React.useState(false);
   const [newCatName, setNewCatName] = React.useState("");
-  const [newCatColor, setNewCatColor] = React.useState<string>("#8b5cf6");
   const [newCatError, setNewCatError] = React.useState<string | null>(null);
   const [isCreatingCat, startCreateCat] = React.useTransition();
 
@@ -96,7 +93,6 @@ export function InvestmentDrawer({
     setShowNewCategory(false);
     setNewCatName("");
     setNewCatError(null);
-    setNewCatColor("#8b5cf6");
     if (editingInvestment) {
       setType(editingInvestment.type);
       setCategoryId(editingInvestment.categoryId ?? "NONE");
@@ -127,7 +123,7 @@ export function InvestmentDrawer({
     startCreateCat(async () => {
       const res = await createInvestmentCategoryAction({
         name: trimmed,
-        color: newCatColor,
+        color: CATEGORY_FIXED_COLORS.INVESTMENT,
       });
 
       if (!res.ok || !res.data) {
@@ -188,7 +184,7 @@ export function InvestmentDrawer({
               : "নতুন সঞ্চয় বা বিনিয়োগ যোগ করুন"}
           </DrawerTitle>
           <DrawerDescription>
-            এটি আয় বা ব্যয় হিসেবে গণ্য হবে না — আলাদাভাবে সঞ্চয় ও বিনিয়োগ খাতে থাকবে
+            এটি ব্যয় হিসেবে গণ্য হবে না — আপনার হাতে থাকা নগদ থেকে বিনিয়োগ খাতে স্থানান্তর হবে
           </DrawerDescription>
         </DrawerHeader>
 
@@ -205,7 +201,7 @@ export function InvestmentDrawer({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: INVESTMENT_TYPE_COLORS[t] }}
+                        style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                       />
                       <span>{INVESTMENT_TYPE_LABELS[t]}</span>
                     </span>
@@ -286,23 +282,6 @@ export function InvestmentDrawer({
                     )}
                   </Button>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {CATEGORY_COLOR_PALETTE.map((hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      onClick={() => setNewCatColor(hex)}
-                      aria-label={`রঙ ${hex}`}
-                      className={cn(
-                        "h-6 w-6 rounded-full border-2 transition-transform",
-                        newCatColor === hex
-                          ? "scale-110 border-foreground"
-                          : "border-transparent hover:scale-105"
-                      )}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
                 {newCatError && (
                   <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
                 )}
@@ -320,7 +299,7 @@ export function InvestmentDrawer({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: cat.color }}
+                        style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                       />
                       <span>{cat.name}</span>
                     </span>

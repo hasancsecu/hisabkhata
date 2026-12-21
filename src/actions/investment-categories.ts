@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import {
@@ -11,10 +12,11 @@ import {
 
 export async function createInvestmentCategoryAction(input: {
   name: string;
-  color: string;
+  color?: string;
 }): Promise<ActionResult<{ id: string; name: string; color: string }>> {
   const user = await requireUser();
-  const parsed = investmentCategorySchema.safeParse(input);
+  const fixedColor = CATEGORY_FIXED_COLORS.INVESTMENT;
+  const parsed = investmentCategorySchema.safeParse({ ...input, color: fixedColor });
 
   if (!parsed.success) {
     return {
@@ -45,7 +47,7 @@ export async function createInvestmentCategoryAction(input: {
       data: {
         userId: user.id,
         name: parsed.data.name,
-        color: parsed.data.color,
+        color: fixedColor,
       },
       select: { id: true, name: true, color: true },
     });
