@@ -168,7 +168,7 @@ function ShellInner({
       {/* Main Area */}
       <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-border/80 bg-card/90 px-4 backdrop-blur-lg dark:bg-[#0e1218]/92 sm:h-16 sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-[64px] items-center justify-between gap-3 border-b border-border/80 bg-card/90 px-4 py-2 backdrop-blur-lg dark:bg-[#0e1218]/92 sm:h-16 sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
@@ -178,14 +178,14 @@ function ShellInner({
               <Wallet className="h-[18px] w-[18px]" />
             </Link>
             <div className="min-w-0">
-              <div className="hidden truncate text-lg font-bold tracking-tight md:block">
+              <div className="hidden truncate py-0.5 text-lg font-bold leading-normal tracking-tight md:block">
                 {activeNav.label}
               </div>
-              <div className="leading-none md:hidden">
-                <h1 className="truncate text-[16px] font-bold tracking-tight text-foreground">
+              <div className="flex flex-col justify-center gap-0.5 md:hidden">
+                <h1 className="truncate pt-0.5 text-[16px] font-bold leading-snug tracking-tight text-foreground">
                   {activeNav.label}
                 </h1>
-                <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-muted-foreground">
+                <span className="truncate pb-0.5 text-[10px] font-medium leading-tight tracking-wide text-muted-foreground">
                   {APP_NAME}
                 </span>
               </div>
