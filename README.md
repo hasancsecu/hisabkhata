@@ -62,21 +62,15 @@ npm run dev
 
 ## Vercel + PostgreSQL (Neon / Supabase) ডিপ্লয়মেন্ট
 
-1. [Neon](https://neon.tech) অথবা [Supabase](https://supabase.com)-এ একটি PostgreSQL ডেটাবেস তৈরি করুন।
-2. সেখান থেকে দুটি কানেকশন স্ট্রিং নিন:
-   - **`DATABASE_URL`**: Pooled কানেকশন স্ট্রিং (Runtime-এর জন্য)।
-   - **`DIRECT_URL`**: Direct কানেকশন স্ট্রিং (Migrations / `prisma db push`-এর জন্য)।
+1. [Prisma Postgres](https://www.prisma.io/postgres), [Neon](https://neon.tech) অথবা [Supabase](https://supabase.com)-এ একটি PostgreSQL ডেটাবেস তৈরি করুন (Vercel Marketplace থেকে সরাসরি কানেক্ট করলেই `DATABASE_URL` ও `DATABASE_URL_POOLED` অটো-সেট হয়)।
+2. রানটাইমে Vercel Functions স্বয়ংক্রিয়ভাবে `DATABASE_URL_POOLED` (PgBouncer পুলিংসহ) ব্যবহার করে, এবং না থাকলে `DATABASE_URL`-এ ফলব্যাক করে। Prisma CLI ও `db:push` সরাসরি `DATABASE_URL` ব্যবহার করে।
 3. রিপোজিটরিটি GitHub-এ পুশ করে Vercel-এ ইম্পোর্ট করুন।
-4. Vercel প্রজেক্টের **Environment Variables**-এ যোগ করুন:
-   - `DATABASE_URL`
-   - `DIRECT_URL`
-   - `SESSION_SECRET`
-5. Vercel বিল্ড কমান্ড হিসেবে ডিফল্ট `npm run build` (`prisma generate && next build`) স্বয়ংক্রিয়ভাবে কাজ করবে।
-6. প্রথম ডিপ্লয়ের আগে (বা লোকাল থেকে প্রোডাকশন `.env` দিয়ে) স্কিমা পুশ করুন:
-   ```bash
-   npm run db:push
-   ```
-7. ডিপ্লয়মেন্ট যাচাই করতে ভিজিট করুন: `https://your-app.vercel.app/api/health`
+4. Vercel প্রজেক্টের **Environment Variables**-এ নিশ্চিত করুন:
+   - `DATABASE_URL` (ডিরেক্ট কানেকশন স্ট্রিং)
+   - `DATABASE_URL_POOLED` (ঐচ্ছিক কিন্তু Vercel-এ সুপারিশকৃত পুলড কানেকশন স্ট্রিং)
+   - `SESSION_SECRET` (ন্যূনতম ৩২ অক্ষরের র‍্যান্ডম সিক্রেট)
+5. Vercel ডিপ্লয়মেন্টের সময় `vercel-build` স্ক্রিপ্টটি স্বয়ংক্রিয়ভাবে `prisma generate && prisma db push --skip-generate && next build` চালায়।
+6. ডিপ্লয়মেন্ট যাচাই করতে ভিজিট করুন: `https://your-app.vercel.app/api/health`
 
 ---
 
