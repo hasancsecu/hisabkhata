@@ -1,5 +1,4 @@
 import type {
-  AccountType,
   DueDirection,
   DueStatus,
   RecurringKind,
@@ -107,35 +106,6 @@ export const MAX_AMOUNT_MINOR = 2_000_000_000; // ৳ ২,০০,০০,০০�
 
 export const DEMO_EMAIL = "demo@hisabkhata.app";
 export const DEMO_PASSWORD = "DemoUser123!";
-
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  CASH: "নগদ / ক্যাশ",
-  MOBILE_BANKING: "মোবাইল ব্যাংকিং (বিকাশ/নগদ/রকেট)",
-  BANK: "ব্যাংক অ্যাকাউন্ট",
-  OTHER: "অন্যান্য",
-};
-
-export const ACCOUNT_TYPE_SHORT_LABELS: Record<AccountType, string> = {
-  CASH: "ক্যাশ",
-  MOBILE_BANKING: "মোবাইল ব্যাংক",
-  BANK: "ব্যাংক",
-  OTHER: "অন্যান্য",
-};
-
-export const ACCOUNT_TYPES: AccountType[] = [
-  "CASH",
-  "MOBILE_BANKING",
-  "BANK",
-  "OTHER",
-];
-
-export const DEFAULT_ACCOUNTS: Array<{ name: string; type: AccountType }> = [
-  { name: "ক্যাশ", type: "CASH" },
-  { name: "বিকাশ", type: "MOBILE_BANKING" },
-  { name: "নগদ", type: "MOBILE_BANKING" },
-  { name: "রকেট", type: "MOBILE_BANKING" },
-  { name: "ব্যাংক", type: "BANK" },
-];
 
 export const RECURRING_KIND_LABELS: Record<RecurringKind, string> = {
   INCOME: "আয়",

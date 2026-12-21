@@ -1,5 +1,4 @@
 import type {
-  AccountType,
   DueDirection,
   DueStatus,
   RecurringKind,
@@ -16,19 +15,6 @@ import {
   shiftPeriodValue,
   type ReportMode,
 } from "./timezone";
-
-export async function getUserAccounts(userId: string) {
-  return prisma.account.findMany({
-    where: { userId, isArchived: false },
-    orderBy: [{ createdAt: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      type: true,
-      openingBalanceMinor: true,
-    },
-  });
-}
 
 export async function getUserCategories(userId: string) {
   return prisma.category.findMany({
@@ -389,7 +375,6 @@ export async function getTransactionsList(userId: string, filters: TransactionLi
     orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
     include: {
       category: { select: { id: true, name: true, color: true } },
-      account: { select: { id: true, name: true } },
     },
     take: 2000,
   });
@@ -411,8 +396,6 @@ export async function getTransactionsList(userId: string, filters: TransactionLi
       categoryId: r.categoryId,
       categoryName: r.category?.name ?? null,
       categoryColor: r.category?.color ?? null,
-      accountId: r.accountId,
-      accountName: r.account?.name ?? null,
     })),
     summary: {
       incomeMinor,
@@ -720,8 +703,6 @@ export interface InvestmentItem {
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
-  accountId: string | null;
-  accountName: string | null;
   name: string;
   institution: string | null;
   amountMinor: number;
@@ -737,7 +718,6 @@ export async function getInvestmentsList(userId: string) {
     orderBy: [{ investedAt: "desc" }, { createdAt: "desc" }],
     include: {
       category: { select: { id: true, name: true, color: true } },
-      account: { select: { id: true, name: true } },
     },
     take: 2000,
   });
@@ -772,8 +752,6 @@ export async function getInvestmentsList(userId: string) {
       categoryId: r.categoryId,
       categoryName: r.category?.name ?? null,
       categoryColor: r.category?.color ?? null,
-      accountId: r.accountId,
-      accountName: r.account?.name ?? null,
       name: r.name,
       institution: r.institution,
       amountMinor: r.amountMinor,
@@ -786,130 +764,6 @@ export async function getInvestmentsList(userId: string) {
       count: rows.length,
       byCategory,
     },
-  };
-}
-
-export interface WalletAccountItem {
-  id: string;
-  name: string;
-  type: AccountType;
-  openingBalanceMinor: number;
-  incomeMinor: number;
-  expenseMinor: number;
-  investmentMinor: number;
-  transfersInMinor: number;
-  transfersOutMinor: number;
-  balanceMinor: number;
-  transferCount: number;
-}
-
-export interface AccountTransferItem {
-  id: string;
-  fromAccountId: string;
-  fromAccountName: string;
-  toAccountId: string;
-  toAccountName: string;
-  amountMinor: number;
-  transferredAt: string;
-  note: string;
-}
-
-export async function getWalletsData(userId: string) {
-  const [accounts, txAgg, invAgg, transfers] = await Promise.all([
-    prisma.account.findMany({
-      where: { userId, isArchived: false },
-      orderBy: [{ createdAt: "asc" }],
-    }),
-    prisma.transaction.groupBy({
-      by: ["accountId", "type"],
-      where: { userId, accountId: { not: null } },
-      _sum: { amountMinor: true },
-    }),
-    prisma.investment.groupBy({
-      by: ["accountId"],
-      where: { userId, accountId: { not: null } },
-      _sum: { amountMinor: true },
-    }),
-    prisma.accountTransfer.findMany({
-      where: { userId },
-      orderBy: [{ transferredAt: "desc" }, { createdAt: "desc" }],
-      include: {
-        fromAccount: { select: { name: true } },
-        toAccount: { select: { name: true } },
-      },
-      take: 500,
-    }),
-  ]);
-
-  const incomeMap = new Map<string, number>();
-  const expenseMap = new Map<string, number>();
-  for (const row of txAgg) {
-    if (!row.accountId) continue;
-    const val = Number(row._sum.amountMinor ?? 0);
-    if (row.type === "INCOME") incomeMap.set(row.accountId, val);
-    else expenseMap.set(row.accountId, val);
-  }
-
-  const invMap = new Map<string, number>();
-  for (const row of invAgg) {
-    if (!row.accountId) continue;
-    invMap.set(row.accountId, Number(row._sum.amountMinor ?? 0));
-  }
-
-  const tInMap = new Map<string, number>();
-  const tOutMap = new Map<string, number>();
-  const tCountMap = new Map<string, number>();
-  for (const t of transfers) {
-    tOutMap.set(t.fromAccountId, (tOutMap.get(t.fromAccountId) ?? 0) + t.amountMinor);
-    tInMap.set(t.toAccountId, (tInMap.get(t.toAccountId) ?? 0) + t.amountMinor);
-    tCountMap.set(t.fromAccountId, (tCountMap.get(t.fromAccountId) ?? 0) + 1);
-    tCountMap.set(t.toAccountId, (tCountMap.get(t.toAccountId) ?? 0) + 1);
-  }
-
-  const items: WalletAccountItem[] = accounts.map((acc) => {
-    const incomeMinor = incomeMap.get(acc.id) ?? 0;
-    const expenseMinor = expenseMap.get(acc.id) ?? 0;
-    const investmentMinor = invMap.get(acc.id) ?? 0;
-    const transfersInMinor = tInMap.get(acc.id) ?? 0;
-    const transfersOutMinor = tOutMap.get(acc.id) ?? 0;
-    const balanceMinor =
-      acc.openingBalanceMinor +
-      incomeMinor -
-      expenseMinor -
-      investmentMinor +
-      transfersInMinor -
-      transfersOutMinor;
-
-    return {
-      id: acc.id,
-      name: acc.name,
-      type: acc.type,
-      openingBalanceMinor: acc.openingBalanceMinor,
-      incomeMinor,
-      expenseMinor,
-      investmentMinor,
-      transfersInMinor,
-      transfersOutMinor,
-      balanceMinor,
-      transferCount: tCountMap.get(acc.id) ?? 0,
-    };
-  });
-
-  const totalBalanceMinor = items.reduce((sum, a) => sum + a.balanceMinor, 0);
-
-  return {
-    accounts: items,
-    totalBalanceMinor,
-    transfers: transfers.map((t) => ({
-      id: t.id,
-      fromAccountId: t.fromAccountId,
-      fromAccountName: t.fromAccount.name,
-      toAccountId: t.toAccountId,
-      toAccountName: t.toAccount.name,
-      amountMinor: t.amountMinor,
-      transferredAt: t.transferredAt.toISOString(),
-      note: t.note,
-    })),
   };
 }
 
@@ -1007,8 +861,6 @@ export interface RecurringRuleItem {
   categoryName: string | null;
   investmentCategoryId: string | null;
   investmentCategoryName: string | null;
-  accountId: string | null;
-  accountName: string | null;
   amountMinor: number;
   dayOfMonth: number;
   active: boolean;
@@ -1022,19 +874,17 @@ export async function getRecurringRulesData(userId: string) {
   const nowParts = getDhakaDateParts(new Date());
   const currentMonth = nowParts.isoMonth;
 
-  const [rules, categories, investmentCategories, accounts] = await Promise.all([
+  const [rules, categories, investmentCategories] = await Promise.all([
     prisma.recurringRule.findMany({
       where: { userId },
       orderBy: [{ active: "desc" }, { dayOfMonth: "asc" }, { createdAt: "desc" }],
     }),
     getUserCategories(userId),
     getUserInvestmentCategories(userId),
-    getUserAccounts(userId),
   ]);
 
   const catMap = new Map(categories.map((c) => [c.id, c.name]));
   const invCatMap = new Map(investmentCategories.map((c) => [c.id, c.name]));
-  const accMap = new Map(accounts.map((a) => [a.id, a.name]));
 
   const items: RecurringRuleItem[] = rules.map((r) => {
     const isAppliedThisMonth = r.lastAppliedMonth === currentMonth;
@@ -1049,8 +899,6 @@ export async function getRecurringRulesData(userId: string) {
       investmentCategoryName: r.investmentCategoryId
         ? invCatMap.get(r.investmentCategoryId) ?? null
         : null,
-      accountId: r.accountId,
-      accountName: r.accountId ? accMap.get(r.accountId) ?? null : null,
       amountMinor: r.amountMinor,
       dayOfMonth: r.dayOfMonth,
       active: r.active,
@@ -1066,7 +914,6 @@ export async function getRecurringRulesData(userId: string) {
     items,
     categories,
     investmentCategories,
-    accounts,
     dueCount: items.filter((i) => i.isDueNow).length,
   };
 }

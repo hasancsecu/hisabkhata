@@ -69,7 +69,6 @@ export const transactionSchema = z.object({
   }),
   amount: amountMinorField,
   categoryId: z.string().optional().nullable(),
-  accountId: z.string().optional().nullable(),
   occurredAt: z
     .string()
     .trim()
@@ -192,59 +191,6 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
-export const accountSchema = z.object({
-  id: z.string().optional(),
-  name: z
-    .string()
-    .trim()
-    .min(1, "অ্যাকাউন্টের নাম লিখুন")
-    .max(50, "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
-  type: z.enum(["CASH", "MOBILE_BANKING", "BANK", "OTHER"], {
-    errorMap: () => ({ message: "অ্যাকাউন্টের ধরন নির্বাচন করুন" }),
-  }),
-  openingBalance: z
-    .string()
-    .trim()
-    .optional()
-    .default("0")
-    .transform((val, ctx) => {
-      if (!val || val === "0" || val === "০") return 0;
-      const minor = parseAmountToMinor(val);
-      if (minor === null) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "সঠিক প্রারম্ভিক ব্যালেন্স লিখুন",
-        });
-        return z.NEVER;
-      }
-      if (minor > MAX_AMOUNT_MINOR) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "পরিমাণ সর্বোচ্চ ৳ ২,০০,০০,০০০ হতে পারে",
-        });
-        return z.NEVER;
-      }
-      return minor;
-    }),
-});
-
-export const accountTransferSchema = z
-  .object({
-    fromAccountId: z.string().min(1, "প্রেরক অ্যাকাউন্ট নির্বাচন করুন"),
-    toAccountId: z.string().min(1, "প্রাপক অ্যাকাউন্ট নির্বাচন করুন"),
-    amount: amountMinorField,
-    transferredAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন")
-      .refine(isNotFutureDhakaDate, "ভবিষ্যতের তারিখ নির্বাচন করা যাবে না"),
-    note: z.string().trim().max(250, "নোট সর্বোচ্চ ২৫০ অক্ষরের হতে পারে").optional().default(""),
-  })
-  .refine((data) => data.fromAccountId !== data.toAccountId, {
-    message: "প্রেরক ও প্রাপক অ্যাকাউন্ট একই হতে পারবে না",
-    path: ["toAccountId"],
-  });
-
 export const budgetSchema = z.object({
   id: z.string().optional(),
   categoryId: z.string().min(1, "ব্যয়ের ক্যাটাগরি নির্বাচন করুন"),
@@ -267,7 +213,6 @@ export const recurringRuleSchema = z.object({
     .max(100, "শিরোনাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে"),
   categoryId: z.string().optional().nullable(),
   investmentCategoryId: z.string().optional().nullable(),
-  accountId: z.string().optional().nullable(),
   amount: amountMinorField,
   dayOfMonth: z.coerce
     .number()
@@ -334,7 +279,6 @@ export const investmentCategorySchema = z.object({
 export const investmentSchema = z.object({
   id: z.string().optional(),
   categoryId: z.string().optional().nullable(),
-  accountId: z.string().optional().nullable(),
   name: z
     .string()
     .trim()

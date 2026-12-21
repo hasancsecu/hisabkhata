@@ -20,7 +20,6 @@ export interface RecurringRuleInput {
   title: string;
   categoryId?: string | null;
   investmentCategoryId?: string | null;
-  accountId?: string | null;
   amount: string;
   dayOfMonth: number;
   active?: boolean;
@@ -51,7 +50,6 @@ export async function saveRecurringRuleAction(
       parsed.data.kind === "INVESTMENT"
         ? parsed.data.investmentCategoryId?.trim() || null
         : null;
-    const accountId = parsed.data.accountId?.trim() || null;
 
     if (categoryId) {
       const cat = await prisma.category.findFirst({
@@ -81,20 +79,6 @@ export async function saveRecurringRuleAction(
       }
     }
 
-    if (accountId) {
-      const acc = await prisma.account.findFirst({
-        where: { id: accountId, userId: user.id },
-        select: { id: true },
-      });
-      if (!acc) {
-        return {
-          ok: false,
-          error: "নির্বাচিত অ্যাকাউন্টটি বৈধ নয়",
-          fieldErrors: { accountId: "সঠিক অ্যাকাউন্ট নির্বাচন করুন" },
-        };
-      }
-    }
-
     if (parsed.data.id) {
       const existing = await prisma.recurringRule.findFirst({
         where: { id: parsed.data.id, userId: user.id },
@@ -111,7 +95,6 @@ export async function saveRecurringRuleAction(
           title: parsed.data.title,
           categoryId,
           investmentCategoryId,
-          accountId,
           amountMinor: parsed.data.amount,
           dayOfMonth: parsed.data.dayOfMonth,
           active: parsed.data.active,
@@ -130,7 +113,6 @@ export async function saveRecurringRuleAction(
         title: parsed.data.title,
         categoryId,
         investmentCategoryId,
-        accountId,
         amountMinor: parsed.data.amount,
         dayOfMonth: parsed.data.dayOfMonth,
         active: parsed.data.active,
@@ -218,7 +200,6 @@ export async function applySingleRecurringRule(
         data: {
           userId: rule.userId,
           categoryId: rule.investmentCategoryId,
-          accountId: rule.accountId,
           name: rule.title,
           amountMinor: rule.amountMinor,
           investedAt: occurredAt,
@@ -230,7 +211,6 @@ export async function applySingleRecurringRule(
         data: {
           userId: rule.userId,
           categoryId: rule.categoryId,
-          accountId: rule.accountId,
           type: rule.kind,
           amountMinor: rule.amountMinor,
           occurredAt,

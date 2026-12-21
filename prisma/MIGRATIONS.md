@@ -13,7 +13,6 @@ This project enforces **strict zero-data-loss** deployments on PostgreSQL.
    - Renaming/removing columns → Deploy code reading both old & new first; only remove legacy columns after a verified backup and explicit approval.
 3. **Safety gate:** `scripts/check-migrations.mjs` runs automatically during `vercel-build` and blocks any migration SQL containing `DROP TABLE`, `DROP COLUMN`, `DROP SCHEMA`, `DROP TYPE`, `TRUNCATE`, or `DELETE FROM`.
 4. **Financial ledger protection:**
-   - `Transaction.category` & `Transaction.account` use `onDelete: SetNull` (deleting a category/wallet never deletes transactions).
-   - `Investment.category` & `Investment.account` use `onDelete: SetNull` (deleting a category/wallet never deletes investments).
-   - `AccountTransfer.fromAccount` & `toAccount` use `onDelete: Restrict` (cannot silently wipe transfer history).
+   - `Transaction.category` uses `onDelete: SetNull` (deleting a category never deletes transactions).
+   - `Investment.category` uses `onDelete: SetNull` (deleting a category never deletes investments).
    - `Budget.category` uses `onDelete: Restrict` (cannot silently wipe historical budgets).

@@ -13,7 +13,6 @@ export type OfflineQueueItem =
         type: "INCOME" | "EXPENSE";
         amount: string;
         categoryId: string | null;
-        accountId: string | null;
         occurredAt: string;
         note: string;
       };
@@ -24,7 +23,6 @@ export type OfflineQueueItem =
       createdAt: number;
       payload: {
         categoryId: string | null;
-        accountId: string | null;
         name: string;
         institution: string | null;
         amount: string;

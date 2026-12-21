@@ -1,7 +1,6 @@
 import { PrismaClient, type TransactionType, type DueDirection, type DueStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import {
-  DEFAULT_ACCOUNTS,
   DEFAULT_CATEGORIES,
   DEFAULT_INVESTMENT_CATEGORIES,
   DEMO_EMAIL,
@@ -63,17 +62,6 @@ async function main() {
       userId: user.id,
       name: cat.name,
       color: cat.color,
-    })),
-    skipDuplicates: true,
-  });
-
-  // Ensure default wallets/accounts exist idempotently
-  await prisma.account.createMany({
-    data: DEFAULT_ACCOUNTS.map((acc) => ({
-      userId: user.id,
-      name: acc.name,
-      type: acc.type,
-      openingBalanceMinor: 0,
     })),
     skipDuplicates: true,
   });

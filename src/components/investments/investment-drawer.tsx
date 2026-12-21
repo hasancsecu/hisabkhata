@@ -38,7 +38,6 @@ export interface InvestmentCategoryOption {
 export interface EditableInvestment {
   id: string;
   categoryId: string | null;
-  accountId?: string | null;
   name: string;
   institution: string | null;
   amountMinor: number;
@@ -50,7 +49,6 @@ interface InvestmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   investmentCategories: InvestmentCategoryOption[];
-  accounts?: Array<{ id: string; name: string }>;
   editingInvestment?: EditableInvestment | null;
   onSuccess?: () => void;
 }
@@ -59,12 +57,10 @@ export function InvestmentDrawer({
   open,
   onOpenChange,
   investmentCategories,
-  accounts = [],
   editingInvestment,
   onSuccess,
 }: InvestmentDrawerProps) {
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
-  const [accountId, setAccountId] = React.useState<string>("NONE");
   const [name, setName] = React.useState("");
   const [institution, setInstitution] = React.useState("");
   const [amount, setAmount] = React.useState("");
@@ -94,7 +90,6 @@ export function InvestmentDrawer({
     setNewCatError(null);
     if (editingInvestment) {
       setCategoryId(editingInvestment.categoryId ?? "NONE");
-      setAccountId(editingInvestment.accountId ?? "NONE");
       setName(editingInvestment.name);
       setInstitution(editingInvestment.institution ?? "");
       setAmount(minorToInputString(editingInvestment.amountMinor));
@@ -102,7 +97,6 @@ export function InvestmentDrawer({
       setNote(editingInvestment.note ?? "");
     } else {
       setCategoryId("NONE");
-      setAccountId("NONE");
       setName("");
       setInstitution("");
       setAmount("");
@@ -154,7 +148,6 @@ export function InvestmentDrawer({
     const payload = {
       id: editingInvestment?.id,
       categoryId: categoryId === "NONE" ? null : categoryId,
-      accountId: accountId === "NONE" ? null : accountId,
       name,
       institution: institution || null,
       amount,
@@ -176,7 +169,6 @@ export function InvestmentDrawer({
           kind: "INVESTMENT",
           payload: {
             categoryId: payload.categoryId,
-            accountId: payload.accountId,
             name,
             institution: payload.institution,
             amount,
@@ -213,7 +205,6 @@ export function InvestmentDrawer({
               kind: "INVESTMENT",
               payload: {
                 categoryId: payload.categoryId,
-                accountId: payload.accountId,
                 name,
                 institution: payload.institution,
                 amount,
@@ -419,26 +410,6 @@ export function InvestmentDrawer({
               </p>
             )}
           </div>
-
-          {/* Account / Wallet (optional) */}
-          {accounts.length > 0 && (
-            <div className="space-y-1.5">
-              <Label htmlFor="inv-account">উৎস ওয়ালেট / অ্যাকাউন্ট (ঐচ্ছিক)</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger id="inv-account">
-                  <SelectValue placeholder="নির্দিষ্ট নয়" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">নির্দিষ্ট নয়</SelectItem>
-                  {accounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="inv-date">জমার তারিখ</Label>

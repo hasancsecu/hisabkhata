@@ -9,7 +9,6 @@ import { extractFieldErrors, investmentSchema, type ActionResult } from "@/lib/v
 export interface InvestmentInput {
   id?: string;
   categoryId?: string | null;
-  accountId?: string | null;
   name: string;
   institution?: string | null;
   amount: string;
@@ -31,7 +30,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
 
   try {
     const categoryId = parsed.data.categoryId?.trim() || null;
-    const accountId = parsed.data.accountId?.trim() || null;
 
     if (categoryId) {
       const cat = await prisma.investmentCategory.findFirst({
@@ -43,20 +41,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
           ok: false,
           error: "নির্বাচিত বিনিয়োগ ক্যাটাগরিটি পাওয়া যায়নি",
           fieldErrors: { categoryId: "বৈধ ক্যাটাগরি নির্বাচন করুন" },
-        };
-      }
-    }
-
-    if (accountId) {
-      const acc = await prisma.account.findFirst({
-        where: { id: accountId, userId: user.id },
-        select: { id: true },
-      });
-      if (!acc) {
-        return {
-          ok: false,
-          error: "নির্বাচিত অ্যাকাউন্টটি পাওয়া যায়নি",
-          fieldErrors: { accountId: "বৈধ অ্যাকাউন্ট নির্বাচন করুন" },
         };
       }
     }
@@ -78,7 +62,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
         where: { id: existing.id },
         data: {
           categoryId,
-          accountId,
           name: parsed.data.name,
           institution,
           amountMinor: parsed.data.amount,
@@ -95,7 +78,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
       data: {
         userId: user.id,
         categoryId,
-        accountId,
         name: parsed.data.name,
         institution,
         amountMinor: parsed.data.amount,

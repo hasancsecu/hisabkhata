@@ -11,7 +11,6 @@ export interface TransactionInput {
   type: "INCOME" | "EXPENSE";
   amount: string;
   categoryId?: string | null;
-  accountId?: string | null;
   occurredAt: string;
   note?: string;
 }
@@ -30,7 +29,6 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
 
   try {
     const categoryId = parsed.data.categoryId?.trim() || null;
-    const accountId = parsed.data.accountId?.trim() || null;
 
     // Verify category ownership & type if selected
     if (categoryId) {
@@ -54,20 +52,6 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
       }
     }
 
-    if (accountId) {
-      const acc = await prisma.account.findFirst({
-        where: { id: accountId, userId: user.id },
-        select: { id: true },
-      });
-      if (!acc) {
-        return {
-          ok: false,
-          error: "নির্বাচিত অ্যাকাউন্টটি পাওয়া যায়নি",
-          fieldErrors: { accountId: "বৈধ অ্যাকাউন্ট নির্বাচন করুন" },
-        };
-      }
-    }
-
     const occurredAt = parseDhakaDateInput(parsed.data.occurredAt);
 
     if (parsed.data.id) {
@@ -85,7 +69,6 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
           type: parsed.data.type,
           amountMinor: parsed.data.amount,
           categoryId,
-          accountId,
           occurredAt,
           note: parsed.data.note,
         },
@@ -101,7 +84,6 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
         type: parsed.data.type,
         amountMinor: parsed.data.amount,
         categoryId,
-        accountId,
         occurredAt,
         note: parsed.data.note,
       },

@@ -16,7 +16,6 @@ export default async function RecurringPage() {
       items={data.items}
       categories={data.categories}
       investmentCategories={data.investmentCategories}
-      accounts={data.accounts}
       dueCount={data.dueCount}
       useBengaliDigits={user.useBengaliDigits}
     />

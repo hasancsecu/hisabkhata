@@ -42,7 +42,6 @@ const QUICK_NAV = [
   { href: "/dues", label: "বাকি ও দেনা" },
   { href: "/investments", label: "বিনিয়োগ ও সঞ্চয়" },
   { href: "/reports", label: "রিপোর্ট" },
-  { href: "/wallets", label: "ওয়ালেট" },
   { href: "/budgets", label: "বাজেট" },
   { href: "/recurring", label: "পুনরাবৃত্ত" },
   { href: "/goals", label: "লক্ষ্যমাত্রা" },

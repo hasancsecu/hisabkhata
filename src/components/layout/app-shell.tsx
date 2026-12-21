@@ -50,7 +50,6 @@ const PRIMARY_NAV_ITEMS = [
 ] as const;
 
 const TOOLS_NAV_ITEMS = [
-  { href: "/wallets", label: "ওয়ালেট", icon: Wallet },
   { href: "/budgets", label: "বাজেট", icon: PieChart },
   { href: "/recurring", label: "পুনরাবৃত্ত", icon: Repeat },
   { href: "/goals", label: "লক্ষ্যমাত্রা", icon: Target },
@@ -419,20 +418,17 @@ export function AppShell({
   user,
   categories,
   investmentCategories,
-  accounts = [],
   children,
 }: {
   user: AppShellUser;
   categories: CategoryOption[];
   investmentCategories: InvestmentCategoryOption[];
-  accounts?: Array<{ id: string; name: string }>;
   children: React.ReactNode;
 }) {
   return (
     <QuickAddProvider
       categories={categories}
       investmentCategories={investmentCategories}
-      accounts={accounts}
       useBengaliDigits={user.useBengaliDigits}
     >
       <ShellInner user={user}>{children}</ShellInner>

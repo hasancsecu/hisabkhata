@@ -23,13 +23,6 @@ enum DueStatus {
   SETTLED
 }
 
-enum AccountType {
-  CASH
-  BANK
-  MOBILE_BANKING
-  OTHER
-}
-
 enum RecurringKind {
   INCOME
   EXPENSE
@@ -54,8 +47,6 @@ model User {
   investments          Investment[]
   investmentCategories InvestmentCategory[]
   passwordResetTokens  PasswordResetToken[]
-  accounts             Account[]
-  accountTransfers     AccountTransfer[]
   budgets              Budget[]
   recurringRules       RecurringRule[]
   savingsGoals         SavingsGoal[]
@@ -81,7 +72,6 @@ model Transaction {
   id          String          @id @default(cuid())
   userId      String
   categoryId  String?
-  accountId   String?
   type        TransactionType
   amountMinor Int
   occurredAt  DateTime
@@ -91,12 +81,10 @@ model Transaction {
 
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  account     Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([userId, occurredAt])
   @@index([userId, type, occurredAt])
   @@index([userId, categoryId])
-  @@index([userId, accountId])
 }
 
 model DueRecord {
@@ -154,7 +142,6 @@ model Investment {
   id          String              @id @default(cuid())
   userId      String
   categoryId  String?
-  accountId   String?
   name        String
   institution String?
   amountMinor Int
@@ -165,11 +152,9 @@ model Investment {
 
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   category    InvestmentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  account     Account?            @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([userId, investedAt])
   @@index([userId, categoryId])
-  @@index([userId, accountId])
 }
 
 model PasswordResetToken {
@@ -184,45 +169,6 @@ model PasswordResetToken {
 
   @@index([userId])
   @@index([expiresAt])
-}
-
-model Account {
-  id                  String            @id @default(cuid())
-  userId              String
-  name                String
-  type                AccountType       @default(CASH)
-  openingBalanceMinor Int               @default(0)
-  isArchived          Boolean           @default(false)
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
-
-  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions        Transaction[]
-  investments         Investment[]
-  transfersOut        AccountTransfer[] @relation("TransferFrom")
-  transfersIn         AccountTransfer[] @relation("TransferTo")
-
-  @@unique([userId, name])
-  @@index([userId, isArchived])
-}
-
-model AccountTransfer {
-  id            String   @id @default(cuid())
-  userId        String
-  fromAccountId String
-  toAccountId   String
-  amountMinor   Int
-  transferredAt DateTime
-  note          String   @default("")
-  createdAt     DateTime @default(now())
-
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fromAccount   Account  @relation("TransferFrom", fields: [fromAccountId], references: [id], onDelete: Restrict)
-  toAccount     Account  @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: Restrict)
-
-  @@index([userId, transferredAt])
-  @@index([fromAccountId])
-  @@index([toAccountId])
 }
 
 model Budget {
@@ -248,7 +194,6 @@ model RecurringRule {
   title                String
   categoryId           String?
   investmentCategoryId String?
-  accountId            String?
   amountMinor          Int
   dayOfMonth           Int           @default(1) // 1..28
   active               Boolean       @default(true)

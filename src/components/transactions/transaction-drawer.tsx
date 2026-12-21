@@ -45,14 +45,12 @@ export interface EditableTransaction {
   occurredAt: string;
   note: string;
   categoryId: string | null;
-  accountId?: string | null;
 }
 
 interface TransactionDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categories: CategoryOption[];
-  accounts?: Array<{ id: string; name: string }>;
   defaultType?: TransactionType;
   editingTransaction?: EditableTransaction | null;
   onSuccess?: () => void;
@@ -62,7 +60,6 @@ export function TransactionDrawer({
   open,
   onOpenChange,
   categories,
-  accounts = [],
   defaultType = "EXPENSE",
   editingTransaction,
   onSuccess,
@@ -70,7 +67,6 @@ export function TransactionDrawer({
   const [type, setType] = React.useState<TransactionType>(defaultType);
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
-  const [accountId, setAccountId] = React.useState<string>("NONE");
   const [occurredAt, setOccurredAt] =
     React.useState<string>(getTodayDhakaISO());
   const [note, setNote] = React.useState("");
@@ -100,14 +96,12 @@ export function TransactionDrawer({
       setType(editingTransaction.type);
       setAmount(minorToInputString(editingTransaction.amountMinor));
       setCategoryId(editingTransaction.categoryId ?? "NONE");
-      setAccountId(editingTransaction.accountId ?? "NONE");
       setOccurredAt(toDhakaISODate(editingTransaction.occurredAt));
       setNote(editingTransaction.note ?? "");
     } else {
       setType(defaultType);
       setAmount("");
       setCategoryId("NONE");
-      setAccountId("NONE");
       setOccurredAt(getTodayDhakaISO());
       setNote("");
     }
@@ -176,7 +170,6 @@ export function TransactionDrawer({
       type,
       amount,
       categoryId: categoryId === "NONE" ? null : categoryId,
-      accountId: accountId === "NONE" ? null : accountId,
       occurredAt,
       note,
     };
@@ -197,7 +190,6 @@ export function TransactionDrawer({
             type,
             amount,
             categoryId: payload.categoryId,
-            accountId: payload.accountId,
             occurredAt,
             note,
           },
@@ -233,7 +225,6 @@ export function TransactionDrawer({
                 type,
                 amount,
                 categoryId: payload.categoryId,
-                accountId: payload.accountId,
                 occurredAt,
                 note,
               },
@@ -433,26 +424,6 @@ export function TransactionDrawer({
               </p>
             )}
           </div>
-
-          {/* Account / Wallet (optional) */}
-          {accounts.length > 0 && (
-            <div className="space-y-1.5">
-              <Label htmlFor="tx-account">ওয়ালেট / অ্যাকাউন্ট (ঐচ্ছিক)</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger id="tx-account">
-                  <SelectValue placeholder="নির্দিষ্ট নয়" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">নির্দিষ্ট নয়</SelectItem>
-                  {accounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
 
           {/* Date */}
           <div className="space-y-1.5">

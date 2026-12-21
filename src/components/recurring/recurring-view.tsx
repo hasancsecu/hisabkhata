@@ -42,7 +42,6 @@ interface RecurringViewProps {
   items: RecurringRuleItem[];
   categories: Array<{ id: string; name: string; type: TransactionType }>;
   investmentCategories: Array<{ id: string; name: string }>;
-  accounts: Array<{ id: string; name: string }>;
   dueCount: number;
   useBengaliDigits: boolean;
 }
@@ -51,7 +50,6 @@ export function RecurringView({
   items,
   categories,
   investmentCategories,
-  accounts,
   dueCount,
   useBengaliDigits,
 }: RecurringViewProps) {
@@ -182,7 +180,6 @@ export function RecurringView({
                       {r.categoryName || r.investmentCategoryName
                         ? ` · ${r.categoryName ?? r.investmentCategoryName}`
                         : ""}
-                      {r.accountName ? ` · ${r.accountName}` : ""}
                     </p>
                   </div>
 
@@ -256,7 +253,6 @@ export function RecurringView({
         onOpenChange={setDrawerOpen}
         categories={categories}
         investmentCategories={investmentCategories}
-        accounts={accounts}
         editingRule={editing}
         useBengaliDigits={useBengaliDigits}
       />

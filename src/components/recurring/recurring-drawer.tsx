@@ -34,7 +34,6 @@ interface RecurringDrawerProps {
   onOpenChange: (open: boolean) => void;
   categories: Array<{ id: string; name: string; type: TransactionType }>;
   investmentCategories: Array<{ id: string; name: string }>;
-  accounts: Array<{ id: string; name: string }>;
   editingRule?: RecurringRuleItem | null;
   useBengaliDigits: boolean;
 }
@@ -44,7 +43,6 @@ export function RecurringDrawer({
   onOpenChange,
   categories,
   investmentCategories,
-  accounts,
   editingRule,
   useBengaliDigits,
 }: RecurringDrawerProps) {
@@ -52,7 +50,6 @@ export function RecurringDrawer({
   const [title, setTitle] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("NONE");
   const [investmentCategoryId, setInvestmentCategoryId] = React.useState("NONE");
-  const [accountId, setAccountId] = React.useState("NONE");
   const [amount, setAmount] = React.useState("");
   const [dayOfMonth, setDayOfMonth] = React.useState("1");
   const [active, setActive] = React.useState(true);
@@ -70,7 +67,6 @@ export function RecurringDrawer({
       setTitle(editingRule.title);
       setCategoryId(editingRule.categoryId ?? "NONE");
       setInvestmentCategoryId(editingRule.investmentCategoryId ?? "NONE");
-      setAccountId(editingRule.accountId ?? "NONE");
       setAmount(minorToInputString(editingRule.amountMinor));
       setDayOfMonth(String(editingRule.dayOfMonth));
       setActive(editingRule.active);
@@ -80,7 +76,6 @@ export function RecurringDrawer({
       setTitle("");
       setCategoryId("NONE");
       setInvestmentCategoryId("NONE");
-      setAccountId("NONE");
       setAmount("");
       setDayOfMonth("1");
       setActive(true);
@@ -103,7 +98,6 @@ export function RecurringDrawer({
         kind !== "INVESTMENT" || investmentCategoryId === "NONE"
           ? null
           : investmentCategoryId,
-      accountId: accountId === "NONE" ? null : accountId,
       amount,
       dayOfMonth: Number(dayOfMonth),
       active,
@@ -127,7 +121,6 @@ export function RecurringDrawer({
           kind !== "INVESTMENT" || investmentCategoryId === "NONE"
             ? null
             : investmentCategoryId,
-        accountId: accountId === "NONE" ? null : accountId,
         amount,
         dayOfMonth: Number(dayOfMonth),
         active,
@@ -260,59 +253,40 @@ export function RecurringDrawer({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="rec-category">ক্যাটাগরি (ঐচ্ছিক)</Label>
-              {kind === "INVESTMENT" ? (
-                <Select
-                  value={investmentCategoryId}
-                  onValueChange={setInvestmentCategoryId}
-                >
-                  <SelectTrigger id="rec-category">
-                    <SelectValue placeholder="ক্যাটাগরিবিহীন" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NONE">ক্যাটাগরিবিহীন</SelectItem>
-                    {investmentCategories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger id="rec-category">
-                    <SelectValue placeholder="ক্যাটাগরিবিহীন" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NONE">ক্যাটাগরিবিহীন</SelectItem>
-                    {filteredCats.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="rec-account">ওয়ালেট (ঐচ্ছিক)</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger id="rec-account">
-                  <SelectValue placeholder="নির্দিষ্ট নয়" />
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-category">ক্যাটাগরি (ঐচ্ছিক)</Label>
+            {kind === "INVESTMENT" ? (
+              <Select
+                value={investmentCategoryId}
+                onValueChange={setInvestmentCategoryId}
+              >
+                <SelectTrigger id="rec-category">
+                  <SelectValue placeholder="ক্যাটাগরিবিহীন" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="NONE">নির্দিষ্ট নয়</SelectItem>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.name}
+                  <SelectItem value="NONE">ক্যাটাগরিবিহীন</SelectItem>
+                  {investmentCategories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            ) : (
+              <Select value={categoryId} onValueChange={setCategoryId}>
+                <SelectTrigger id="rec-category">
+                  <SelectValue placeholder="ক্যাটাগরিবিহীন" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">ক্যাটাগরিবিহীন</SelectItem>
+                  {filteredCats.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">

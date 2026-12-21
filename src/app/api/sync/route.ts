@@ -26,7 +26,6 @@ export async function POST(request: NextRequest) {
       }
 
       const categoryId = parsed.data.categoryId?.trim() || null;
-      const accountId = parsed.data.accountId?.trim() || null;
 
       if (categoryId) {
         const cat = await prisma.category.findFirst({
@@ -41,26 +40,12 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      if (accountId) {
-        const acc = await prisma.account.findFirst({
-          where: { id: accountId, userId: user.id },
-          select: { id: true },
-        });
-        if (!acc) {
-          return NextResponse.json(
-            { ok: false, error: "অ্যাকাউন্ট পাওয়া যায়নি" },
-            { status: 400 }
-          );
-        }
-      }
-
       await prisma.transaction.create({
         data: {
           userId: user.id,
           type: parsed.data.type,
           amountMinor: parsed.data.amount,
           categoryId,
-          accountId,
           occurredAt: parseDhakaDateInput(parsed.data.occurredAt),
           note: parsed.data.note,
         },
@@ -80,7 +65,6 @@ export async function POST(request: NextRequest) {
       }
 
       const categoryId = parsed.data.categoryId?.trim() || null;
-      const accountId = parsed.data.accountId?.trim() || null;
 
       if (categoryId) {
         const cat = await prisma.investmentCategory.findFirst({
@@ -95,24 +79,10 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      if (accountId) {
-        const acc = await prisma.account.findFirst({
-          where: { id: accountId, userId: user.id },
-          select: { id: true },
-        });
-        if (!acc) {
-          return NextResponse.json(
-            { ok: false, error: "অ্যাকাউন্ট পাওয়া যায়নি" },
-            { status: 400 }
-          );
-        }
-      }
-
       await prisma.investment.create({
         data: {
           userId: user.id,
           categoryId,
-          accountId,
           name: parsed.data.name,
           institution: parsed.data.institution?.trim() || null,
           amountMinor: parsed.data.amount,

@@ -11,7 +11,6 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import {
-  DEFAULT_ACCOUNTS,
   DEFAULT_CATEGORIES,
   DEFAULT_INVESTMENT_CATEGORIES,
 } from "@/lib/constants";
@@ -124,17 +123,6 @@ export async function registerAction(formData: {
           userId: createdUser.id,
           name: cat.name,
           color: cat.color,
-        })),
-        skipDuplicates: true,
-      });
-
-      // Seed default wallets/accounts for the new user
-      await tx.account.createMany({
-        data: DEFAULT_ACCOUNTS.map((acc) => ({
-          userId: createdUser.id,
-          name: acc.name,
-          type: acc.type,
-          openingBalanceMinor: 0,
         })),
         skipDuplicates: true,
       });
