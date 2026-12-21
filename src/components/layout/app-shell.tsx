@@ -230,15 +230,15 @@ function ShellInner({
         </main>
       </div>
 
-      {/* Floating Action Button (Thumb-zone on Mobile) */}
+      {/* Floating Action Button (Compact circular thumb-zone FAB on Mobile) */}
       <button
         type="button"
         onClick={openChooser}
         aria-label="নতুন এন্ট্রি যোগ করুন"
-        className="fixed bottom-[76px] right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-900/25 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_10px_28px_-6px_rgba(16,185,129,0.45)] mb-safe md:hidden"
+        title="নতুন এন্ট্রি যোগ করুন"
+        className="fixed bottom-[74px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-emerald-900/25 ring-1 ring-white/15 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_8px_24px_-4px_rgba(16,185,129,0.5)] mb-safe md:hidden"
       >
-        <Plus className="h-5 w-5" />
-        <span>নতুন এন্ট্রি</span>
+        <Plus className="h-5 w-5 stroke-[2.5]" />
       </button>
 
       {/* Mobile Fixed Bottom Navigation Bar */}
