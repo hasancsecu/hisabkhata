@@ -6,7 +6,6 @@ import {
   Globe,
   Loader2,
   LogOut,
-  Monitor,
   Moon,
   Plus,
   Save,
@@ -40,7 +39,7 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ user, categories }: SettingsViewProps) {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
   const [name, setName] = React.useState(user.name);
@@ -186,17 +185,16 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
       <Card>
         <CardHeader>
           <CardTitle>থিম নির্বাচন</CardTitle>
-          <CardDescription>লাইট, ডার্ক অথবা সিস্টেম অনুযায়ী স্বয়ংক্রিয় থিম</CardDescription>
+          <CardDescription>লাইট অথবা ডার্ক থিম নির্বাচন করুন</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             {[
               { value: "light", label: "লাইট", icon: Sun },
               { value: "dark", label: "ডার্ক", icon: Moon },
-              { value: "system", label: "সিস্টেম", icon: Monitor },
             ].map((opt) => {
               const Icon = opt.icon;
-              const active = mounted && theme === opt.value;
+              const active = mounted && resolvedTheme === opt.value;
               return (
                 <button
                   key={opt.value}
