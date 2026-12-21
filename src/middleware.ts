@@ -22,6 +22,7 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/_next") ||
+    pathname.startsWith("/_vercel/") ||
     pathname.startsWith("/icons/") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||

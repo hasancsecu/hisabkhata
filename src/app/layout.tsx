@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -64,6 +65,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <PwaProvider>{children}</PwaProvider>
+          <SpeedInsights />
           <Toaster
             position="top-center"
             richColors
