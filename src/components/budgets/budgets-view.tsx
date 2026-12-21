@@ -84,10 +84,10 @@ export function BudgetsView({
             ক্যাটাগরি অনুযায়ী মাসিক খরচের সীমা ও ওভার-স্পেন্ডিং সতর্কবার্তা
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Input
             type="month"
-            className="w-full sm:w-52"
+            className="min-w-0 flex-1 sm:w-56 sm:flex-none"
             value={month}
             onChange={(e) => {
               const next = e.target.value;
@@ -95,6 +95,7 @@ export function BudgetsView({
             }}
           />
           <Button
+            className="shrink-0"
             onClick={() => {
               setEditing(null);
               setDrawerOpen(true);
