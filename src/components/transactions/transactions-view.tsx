@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
   Select,
   SelectContent,
@@ -68,8 +69,11 @@ export function TransactionsView({
   const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
   const [monthFilter, setMonthFilter] = React.useState<string>("");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
   const [deleteTarget, setDeleteTarget] = React.useState<TransactionItem | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
+  const listTopRef = React.useRef<HTMLDivElement>(null);
 
   const filteredItems = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -105,6 +109,22 @@ export function TransactionsView({
     }
     return { income, expense, net: income - expense };
   }, [filteredItems]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [typeFilter, categoryFilter, monthFilter, searchQuery, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = React.useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredItems.slice(start, start + pageSize);
+  }, [filteredItems, safePage, pageSize]);
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const hasFilters =
     typeFilter !== "ALL" ||
@@ -296,10 +316,10 @@ export function TransactionsView({
           </CardContent>
         </Card>
       ) : (
-        <>
+        <div ref={listTopRef} className="scroll-mt-20 space-y-3">
           {/* Mobile Scannable Card List */}
           <div className="space-y-2.5 sm:hidden">
-            {filteredItems.map((tx) => {
+            {paginatedItems.map((tx) => {
               const isIncome = tx.type === "INCOME";
               return (
                 <Card key={tx.id} className="overflow-hidden">
@@ -403,7 +423,7 @@ export function TransactionsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
-                  {filteredItems.map((tx) => {
+                  {paginatedItems.map((tx) => {
                     const isIncome = tx.type === "INCOME";
                     return (
                       <tr key={tx.id} className="transition-colors hover:bg-secondary/30">
@@ -481,7 +501,19 @@ export function TransactionsView({
               </table>
             </div>
           </Card>
-        </>
+
+          <PaginationControls
+            totalItems={filteredItems.length}
+            page={safePage}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            useBengaliDigits={useBengaliDigits}
+          />
+        </div>
       )}
 
       {/* Delete Confirmation Dialog */}

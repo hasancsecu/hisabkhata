@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ReportCharts } from "./report-charts";
 
 interface ReportsViewProps {
@@ -37,6 +38,25 @@ interface ReportsViewProps {
 
 export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
   const router = useRouter();
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
+  const listTopRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [data.mode, data.value, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(data.transactions.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedTransactions = React.useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return data.transactions.slice(start, start + pageSize);
+  }, [data.transactions, safePage, pageSize]);
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const todayISO = getTodayDhakaISO();
   const currentMonthISO = getCurrentMonthDhakaISO();
   const currentYearISO = getCurrentYearDhakaISO();
@@ -243,7 +263,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
       <ReportCharts data={data} useBengaliDigits={useBengaliDigits} />
 
       {/* Period Transactions List */}
-      <Card>
+      <Card ref={listTopRef} className="scroll-mt-20">
         <CardHeader className="pb-3">
           <CardTitle>{data.labelBn} — লেনদেনের তালিকা</CardTitle>
           <CardDescription>
@@ -259,7 +279,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
             <>
               {/* Mobile cards */}
               <div className="space-y-2 sm:hidden">
-                {data.transactions.map((tx) => {
+                {paginatedTransactions.map((tx) => {
                   const isIncome = tx.type === "INCOME";
                   return (
                     <div
@@ -320,7 +340,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/70">
-                    {data.transactions.map((tx) => {
+                    {paginatedTransactions.map((tx) => {
                       const isIncome = tx.type === "INCOME";
                       return (
                         <tr key={tx.id}>
@@ -355,6 +375,19 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                   </tbody>
                 </table>
               </div>
+
+              <PaginationControls
+                totalItems={data.transactions.length}
+                page={safePage}
+                pageSize={pageSize}
+                onPageChange={handlePageChange}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                useBengaliDigits={useBengaliDigits}
+                className="mt-4"
+              />
             </>
           )}
         </CardContent>

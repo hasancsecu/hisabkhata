@@ -274,7 +274,7 @@ export async function getTransactionsList(userId: string, filters: TransactionLi
     include: {
       category: { select: { id: true, name: true, color: true } },
     },
-    take: 250,
+    take: 2000,
   });
 
   let incomeMinor = 0;

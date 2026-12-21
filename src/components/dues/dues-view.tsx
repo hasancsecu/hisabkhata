@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DUE_STATUS_LABELS } from "@/lib/constants";
 import { formatBDT, formatDigits } from "@/lib/currency";
@@ -75,7 +76,10 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
   const [tab, setTab] = React.useState<DueDirection>("RECEIVABLE");
   const [statusFilter, setStatusFilter] = React.useState<"ALL" | DueStatus>("ALL");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
+  const listTopRef = React.useRef<HTMLDivElement>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<DueRecordItem | null>(null);
   const [deletePaymentTarget, setDeletePaymentTarget] = React.useState<{
     dueCounterparty: string;
@@ -97,6 +101,22 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
       return true;
     });
   }, [items, tab, statusFilter, searchQuery]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [tab, statusFilter, searchQuery, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = React.useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredItems.slice(start, start + pageSize);
+  }, [filteredItems, safePage, pageSize]);
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleDeleteRecord = () => {
     if (!deleteTarget) return;
@@ -251,8 +271,8 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {filteredItems.map((due) => {
+        <div ref={listTopRef} className="scroll-mt-20 space-y-3">
+          {paginatedItems.map((due) => {
             const isReceivable = due.direction === "RECEIVABLE";
             const progress =
               due.principalMinor > 0
@@ -466,6 +486,18 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
               </Card>
             );
           })}
+
+          <PaginationControls
+            totalItems={filteredItems.length}
+            page={safePage}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            useBengaliDigits={useBengaliDigits}
+          />
         </div>
       )}
 
