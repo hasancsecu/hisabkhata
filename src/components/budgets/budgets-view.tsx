@@ -87,7 +87,7 @@ export function BudgetsView({
         <div className="flex flex-wrap items-center gap-2">
           <Input
             type="month"
-            className="w-40"
+            className="w-full sm:w-52"
             value={month}
             onChange={(e) => {
               const next = e.target.value;

@@ -227,7 +227,7 @@ export function ReportsView({
                   onChange={(e) =>
                     e.target.value && navigate("day", e.target.value)
                   }
-                  className="max-w-[170px] min-h-[38px] text-xs"
+                  className="w-full max-w-[210px] min-h-[38px] text-xs"
                   aria-label="তারিখ নির্বাচন করুন"
                 />
               )}
@@ -239,7 +239,7 @@ export function ReportsView({
                   onChange={(e) =>
                     e.target.value && navigate("month", e.target.value)
                   }
-                  className="max-w-[170px] min-h-[38px] text-xs"
+                  className="w-full max-w-[210px] min-h-[38px] text-xs"
                   aria-label="মাস নির্বাচন করুন"
                 />
               )}
