@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
@@ -9,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileText,
   Pencil,
   Trash2,
   TrendingDown,
@@ -140,10 +142,11 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
   };
 
   const exportUrl = `/api/export?mode=${data.mode}&value=${encodeURIComponent(data.value)}`;
+  const pdfUrl = `/reports/print?mode=${data.mode}&value=${encodeURIComponent(data.value)}`;
 
   return (
     <div className="space-y-4">
-      {/* Header + CSV Export */}
+      {/* Header + CSV / PDF Export */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
@@ -153,16 +156,24 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
             (Asia/Dhaka) টাইমজোন অনুযায়ী নির্ভুল হিসাব বিশ্লেষণ
           </p>
         </div>
-        <Button
-          asChild
-          variant="outline"
-          className="border-primary/40 text-primary hover:bg-accent"
-        >
-          <a href={exportUrl} download>
-            <Download className="h-4 w-4" />
-            <span>CSV এক্সপোর্ট</span>
-          </a>
-        </Button>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <Button
+            asChild
+            variant="outline"
+            className="border-primary/40 text-primary hover:bg-accent"
+          >
+            <a href={exportUrl} download>
+              <Download className="h-4 w-4" />
+              <span>CSV এক্সপোর্ট</span>
+            </a>
+          </Button>
+          <Button asChild variant="default">
+            <Link href={pdfUrl}>
+              <FileText className="h-4 w-4" />
+              <span>PDF এক্সপোর্ট</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Mode Switcher & Period Selector */}

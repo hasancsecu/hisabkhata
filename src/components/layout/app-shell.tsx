@@ -59,6 +59,7 @@ function ShellInner({
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   const activeNav = NAV_ITEMS.find((n) => isActive(n.href)) ?? NAV_ITEMS[0];
+  const userInitial = (user.name.trim().charAt(0) || "হ").toUpperCase();
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip bg-background">
@@ -167,22 +168,31 @@ function ShellInner({
       {/* Main Area */}
       <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-md dark:bg-[#0e1218]/90 sm:h-16 sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link href="/" className="flex items-center gap-2 md:hidden shrink-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                <Wallet className="h-4 w-4" />
-              </div>
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-border/80 bg-card/90 px-4 backdrop-blur-lg dark:bg-[#0e1218]/92 sm:h-16 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              href="/"
+              aria-label={APP_NAME}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-400/30 md:hidden"
+            >
+              <Wallet className="h-[18px] w-[18px]" />
             </Link>
-            <div className="min-w-0 leading-tight">
-              <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-                <span className="md:hidden">{APP_NAME} · </span>
+            <div className="min-w-0">
+              <div className="hidden truncate text-lg font-bold tracking-tight md:block">
                 {activeNav.label}
-              </h1>
+              </div>
+              <div className="leading-none md:hidden">
+                <h1 className="truncate text-[16px] font-bold tracking-tight text-foreground">
+                  {activeNav.label}
+                </h1>
+                <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-muted-foreground">
+                  {APP_NAME}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="default"
               size="sm"
@@ -192,21 +202,24 @@ function ShellInner({
               <Plus className="h-4 w-4" />
               <span>নতুন এন্ট্রি</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              asChild
-              aria-label="সেটিংস"
+
+            {/* Theme Toggle Pill */}
+            <ThemeToggle className="h-10 w-10 border border-border/80 bg-secondary/70 text-foreground shadow-xs hover:bg-secondary dark:bg-[#171c25] dark:border-[#262f3e]" />
+
+            {/* Mobile Profile / Settings Avatar */}
+            <Link
+              href="/settings"
+              aria-label="প্রোফাইল ও সেটিংস"
+              title="প্রোফাইল ও সেটিংস"
               className={cn(
-                "h-11 w-11 rounded-full md:hidden",
-                isActive("/settings") && "bg-accent text-accent-foreground"
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition-all active:scale-95 md:hidden",
+                isActive("/settings")
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                  : "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300"
               )}
             >
-              <Link href="/settings">
-                <Settings className="h-5 w-5" />
-              </Link>
-            </Button>
-            <ThemeToggle />
+              {userInitial}
+            </Link>
           </div>
         </header>
 
