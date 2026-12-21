@@ -64,7 +64,9 @@ export function InvestmentDrawer({
   const [amount, setAmount] = React.useState("");
   const [investedAt, setInvestedAt] = React.useState(getTodayDhakaISO());
   const [note, setNote] = React.useState("");
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
+    {},
+  );
   const [isPending, startTransition] = React.useTransition();
 
   const [localCategories, setLocalCategories] =
@@ -126,7 +128,9 @@ export function InvestmentDrawer({
       setLocalCategories((prev) =>
         prev.some((c) => c.id === created.id)
           ? prev
-          : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "bn"))
+          : [...prev, created].sort((a, b) =>
+              a.name.localeCompare(b.name, "bn"),
+            ),
       );
       setCategoryId(created.id);
       setNewCatName("");
@@ -172,11 +176,16 @@ export function InvestmentDrawer({
               : "নতুন সঞ্চয় বা বিনিয়োগ যোগ করুন"}
           </DrawerTitle>
           <DrawerDescription>
-            এটি ব্যয় হিসেবে গণ্য হবে না — আপনার হাতে থাকা নগদ থেকে বিনিয়োগ খাতে স্থানান্তর হবে
+            এটি ব্যয় হিসেবে গণ্য হবে না — আপনার হাতে থাকা নগদ থেকে বিনিয়োগ
+            খাতে স্থানান্তর হবে
           </DrawerDescription>
         </DrawerHeader>
 
-        <form onSubmit={handleSubmit} className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-2 sm:px-5" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-2 sm:px-5"
+          noValidate
+        >
           {/* Investment Category + Inline Creator */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -246,7 +255,9 @@ export function InvestmentDrawer({
                   </Button>
                 </div>
                 {newCatError && (
-                  <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-400">
+                    {newCatError}
+                  </p>
                 )}
               </div>
             )}
@@ -262,7 +273,9 @@ export function InvestmentDrawer({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
+                        style={{
+                          backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT,
+                        }}
                       />
                       <span>{cat.name}</span>
                     </span>
@@ -271,7 +284,9 @@ export function InvestmentDrawer({
               </SelectContent>
             </Select>
             {fieldErrors.categoryId && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.categoryId}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.categoryId}
+              </p>
             )}
           </div>
 
@@ -284,12 +299,16 @@ export function InvestmentDrawer({
               onChange={(e) => setName(e.target.value)}
             />
             {fieldErrors.name && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.name}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.name}
+              </p>
             )}
           </div>
 
           <div className="space-y-1.5 scroll-mt-6">
-            <Label htmlFor="inv-institution">ব্যাংক / প্রতিষ্ঠান (ঐচ্ছিক)</Label>
+            <Label htmlFor="inv-institution">
+              ব্যাংক / প্রতিষ্ঠান (ঐচ্ছিক)
+            </Label>
             <Input
               id="inv-institution"
               placeholder="যেমন: ডাচ-বাংলা ব্যাংক, ব্র্যাক ব্যাংক, আইডিএলসি"
@@ -315,12 +334,14 @@ export function InvestmentDrawer({
               />
             </div>
             {fieldErrors.amount && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.amount}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.amount}
+              </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="inv-date">জমার তারিখ (ঢাকা সময়)</Label>
+            <Label htmlFor="inv-date">জমার তারিখ</Label>
             <Input
               id="inv-date"
               type="date"
@@ -333,7 +354,9 @@ export function InvestmentDrawer({
               }}
             />
             {fieldErrors.investedAt && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.investedAt}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.investedAt}
+              </p>
             )}
           </div>
 
@@ -363,7 +386,9 @@ export function InvestmentDrawer({
             ) : (
               <>
                 <Save className="h-4 w-4" />
-                <span>{editingInvestment ? "হালনাগাদ করুন" : "সংরক্ষণ করুন"}</span>
+                <span>
+                  {editingInvestment ? "হালনাগাদ করুন" : "সংরক্ষণ করুন"}
+                </span>
               </>
             )}
           </Button>

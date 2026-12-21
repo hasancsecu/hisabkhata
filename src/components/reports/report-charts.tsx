@@ -17,7 +17,13 @@ import {
 import type { ReportData } from "@/lib/data";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { formatBDT, formatBDTCompact, formatDigits } from "@/lib/currency";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ReportChartsProps {
@@ -32,7 +38,9 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
     setMounted(true);
   }, []);
 
-  const hasSeriesData = data.series.some((s) => s.incomeMinor > 0 || s.expenseMinor > 0);
+  const hasSeriesData = data.series.some(
+    (s) => s.incomeMinor > 0 || s.expenseMinor > 0,
+  );
   const [pieType, setPieType] = React.useState<"EXPENSE" | "INCOME">("EXPENSE");
   const activeCategories =
     pieType === "EXPENSE" ? data.expenseCategories : data.incomeCategories;
@@ -43,7 +51,7 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
       <Card className="lg:col-span-3">
         <CardHeader className="pb-2">
           <CardTitle>আয় বনাম ব্যয় তুলনা</CardTitle>
-          <CardDescription>{data.labelBn} (ঢাকা সময়)</CardDescription>
+          <CardDescription>{data.labelBn}</CardDescription>
         </CardHeader>
         <CardContent>
           {!hasSeriesData ? (
@@ -58,7 +66,11 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                     data={data.series}
                     margin={{ top: 10, right: 6, left: -12, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="var(--border)"
+                    />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
@@ -70,13 +82,16 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                       tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                       axisLine={false}
                       tickLine={false}
-                      tickFormatter={(v) => formatBDTCompact(Number(v) * 100, useBengaliDigits)}
+                      tickFormatter={(v) =>
+                        formatBDTCompact(Number(v) * 100, useBengaliDigits)
+                      }
                     />
                     <Tooltip
                       cursor={{ fill: "var(--secondary)", opacity: 0.5 }}
                       content={({ active, payload, label }) => {
                         if (!active || !payload?.length) return null;
-                        const row = payload[0].payload as ReportData["series"][number];
+                        const row = payload[0]
+                          .payload as ReportData["series"][number];
                         const diff = row.incomeMinor - row.expenseMinor;
                         return (
                           <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-lg">
@@ -98,7 +113,9 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                             <div className="mt-1 flex items-center justify-between gap-4 border-t border-border pt-1">
                               <span>নিট:</span>
                               <span className="font-bold tabular-nums">
-                                {formatBDT(diff, useBengaliDigits, { showSign: true })}
+                                {formatBDT(diff, useBengaliDigits, {
+                                  showSign: true,
+                                })}
                               </span>
                             </div>
                           </div>
@@ -107,7 +124,9 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                     />
                     <Legend
                       wrapperStyle={{ fontSize: 12, paddingTop: 6 }}
-                      formatter={(value) => (value === "income" ? "আয়" : "ব্যয়")}
+                      formatter={(value) =>
+                        value === "income" ? "আয়" : "ব্যয়"
+                      }
                     />
                     <Bar
                       dataKey="income"
@@ -127,11 +146,21 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                 </ResponsiveContainer>
               ) : (
                 <div className="flex h-full items-end justify-between gap-2 px-3 pb-6 pt-8 sm:gap-3 sm:px-6">
-                  {["h-20", "h-32", "h-14", "h-28", "h-36", "h-18", "h-24", "h-12"].map(
-                    (h, i) => (
-                      <Skeleton key={i} className={`w-full max-w-[26px] rounded-t-md ${h}`} />
-                    )
-                  )}
+                  {[
+                    "h-20",
+                    "h-32",
+                    "h-14",
+                    "h-28",
+                    "h-36",
+                    "h-18",
+                    "h-24",
+                    "h-12",
+                  ].map((h, i) => (
+                    <Skeleton
+                      key={i}
+                      className={`w-full max-w-[26px] rounded-t-md ${h}`}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -145,7 +174,9 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
           <div>
             <CardTitle>ক্যাটাগরি বিভাজন</CardTitle>
             <CardDescription>
-              {pieType === "EXPENSE" ? "কোথায় কত ব্যয় হয়েছে" : "কোথা থেকে কত আয় হয়েছে"}
+              {pieType === "EXPENSE"
+                ? "কোথায় কত ব্যয় হয়েছে"
+                : "কোথা থেকে কত আয় হয়েছে"}
             </CardDescription>
           </div>
           <div className="inline-flex rounded-lg bg-secondary p-0.5 text-xs shrink-0">
@@ -211,13 +242,15 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                       <Tooltip
                         content={({ active, payload }) => {
                           if (!active || !payload?.length) return null;
-                          const item = payload[0].payload as ReportData["expenseCategories"][number];
+                          const item = payload[0]
+                            .payload as ReportData["expenseCategories"][number];
                           return (
                             <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-lg">
                               <div className="font-semibold">{item.name}</div>
                               <div className="mt-0.5 font-bold tabular-nums">
-                                {formatBDT(item.amountMinor, useBengaliDigits)} (
-                                {formatDigits(item.percent, useBengaliDigits)}%)
+                                {formatBDT(item.amountMinor, useBengaliDigits)}{" "}
+                                ({formatDigits(item.percent, useBengaliDigits)}
+                                %)
                               </div>
                             </div>
                           );

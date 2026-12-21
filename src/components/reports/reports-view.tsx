@@ -27,7 +27,13 @@ import {
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ReportCharts } from "./report-charts";
@@ -47,7 +53,10 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
     setPage(1);
   }, [data.mode, data.value, pageSize]);
 
-  const totalPages = Math.max(1, Math.ceil(data.transactions.length / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(data.transactions.length / pageSize),
+  );
   const safePage = Math.min(page, totalPages);
   const paginatedTransactions = React.useMemo(() => {
     const start = (safePage - 1) * pageSize;
@@ -77,7 +86,9 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           ? currentYearISO
           : currentMonthISO;
     const clampedValue = nextValue > modeMax ? modeMax : nextValue;
-    router.push(`/reports?mode=${nextMode}&value=${encodeURIComponent(clampedValue)}`);
+    router.push(
+      `/reports?mode=${nextMode}&value=${encodeURIComponent(clampedValue)}`,
+    );
   };
 
   const handleModeChange = (nextMode: ReportMode) => {
@@ -106,10 +117,14 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
             দিন, মাস ও বছরভিত্তিক রিপোর্ট
           </h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            ঢাকা সময় (Asia/Dhaka) অনুযায়ী নির্ভুল হিসাব বিশ্লেষণ
+            (Asia/Dhaka) টাইমজোন অনুযায়ী নির্ভুল হিসাব বিশ্লেষণ
           </p>
         </div>
-        <Button asChild variant="outline" className="border-primary/40 text-primary hover:bg-accent">
+        <Button
+          asChild
+          variant="outline"
+          className="border-primary/40 text-primary hover:bg-accent"
+        >
           <a href={exportUrl} download>
             <Download className="h-4 w-4" />
             <span>CSV এক্সপোর্ট</span>
@@ -131,7 +146,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                   "min-h-[40px] rounded-lg text-sm font-semibold transition-all",
                   data.mode === mode
                     ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {REPORT_MODE_LABELS[mode]}
@@ -151,13 +166,17 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
             </Button>
 
             <div className="flex flex-1 flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-3">
-              <span className="text-sm font-bold sm:text-base">{data.labelBn}</span>
+              <span className="text-sm font-bold sm:text-base">
+                {data.labelBn}
+              </span>
               {data.mode === "day" && (
                 <Input
                   type="date"
                   max={todayISO}
                   value={data.value}
-                  onChange={(e) => e.target.value && navigate("day", e.target.value)}
+                  onChange={(e) =>
+                    e.target.value && navigate("day", e.target.value)
+                  }
                   className="max-w-[170px] min-h-[38px] text-xs"
                   aria-label="তারিখ নির্বাচন করুন"
                 />
@@ -167,7 +186,9 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                   type="month"
                   max={currentMonthISO}
                   value={data.value}
-                  onChange={(e) => e.target.value && navigate("month", e.target.value)}
+                  onChange={(e) =>
+                    e.target.value && navigate("month", e.target.value)
+                  }
                   className="max-w-[170px] min-h-[38px] text-xs"
                   aria-label="মাস নির্বাচন করুন"
                 />
@@ -231,7 +252,9 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
         <Card>
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">হাতে থাকা নগদ</span>
+              <span className="text-xs text-muted-foreground">
+                হাতে থাকা নগদ
+              </span>
               <Wallet className="h-4 w-4 text-primary" />
             </div>
             <div
@@ -239,10 +262,12 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                 "mt-1.5 text-lg font-bold tabular-nums sm:text-xl",
                 data.totals.netMinor >= 0
                   ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-rose-700 dark:text-rose-400"
+                  : "text-rose-700 dark:text-rose-400",
               )}
             >
-              {formatBDT(data.totals.netMinor, useBengaliDigits, { showSign: true })}
+              {formatBDT(data.totals.netMinor, useBengaliDigits, {
+                showSign: true,
+              })}
             </div>
             <div className="mt-0.5 text-[10px] text-muted-foreground">
               আয় − ব্যয় − বিনিয়োগ
@@ -252,7 +277,9 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
 
         <Card>
           <CardContent className="p-3.5 sm:p-4">
-            <div className="text-xs text-muted-foreground">সঞ্চয় হার / এন্ট্রি</div>
+            <div className="text-xs text-muted-foreground">
+              সঞ্চয় হার / এন্ট্রি
+            </div>
             <div className="mt-1.5 text-lg font-bold tabular-nums sm:text-xl">
               {formatDigits(data.totals.savingsRate, useBengaliDigits)}%
               <span className="ml-1.5 text-xs font-normal text-muted-foreground">
@@ -275,8 +302,8 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                 এই সময়কালে সঞ্চয় ও বিনিয়োগ (আয়-ব্যয় বহির্ভূত)
               </div>
               <div className="text-xs text-muted-foreground tabular-nums">
-                {formatDigits(data.totals.investmentCount, useBengaliDigits)}টি জমা · মোট
-                সম্পদ (নগদ + বিনিয়োগ):{" "}
+                {formatDigits(data.totals.investmentCount, useBengaliDigits)}টি
+                জমা · মোট সম্পদ (নগদ + বিনিয়োগ):{" "}
                 <strong className="text-foreground">
                   {formatBDT(data.totals.totalWealthMinor, useBengaliDigits, {
                     showSign: true,
@@ -299,7 +326,8 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
         <CardHeader className="pb-3">
           <CardTitle>{data.labelBn} — লেনদেনের তালিকা</CardTitle>
           <CardDescription>
-            মোট {formatDigits(data.transactions.length, useBengaliDigits)}টি লেনদেন
+            মোট {formatDigits(data.transactions.length, useBengaliDigits)}টি
+            লেনদেন
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -324,7 +352,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                             "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
                             isIncome
                               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
-                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400"
+                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400",
                           )}
                         >
                           {isIncome ? (
@@ -348,7 +376,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                           "shrink-0 text-sm font-bold tabular-nums",
                           isIncome
                             ? "text-emerald-700 dark:text-emerald-400"
-                            : "text-rose-700 dark:text-rose-400"
+                            : "text-rose-700 dark:text-rose-400",
                         )}
                       >
                         {isIncome ? "+" : "-"}
@@ -395,7 +423,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                               "whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums",
                               isIncome
                                 ? "text-emerald-700 dark:text-emerald-400"
-                                : "text-rose-700 dark:text-rose-400"
+                                : "text-rose-700 dark:text-rose-400",
                             )}
                           >
                             {isIncome ? "+" : "-"}

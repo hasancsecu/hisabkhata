@@ -302,7 +302,8 @@ export function DashboardView({
                 {formatBDT(data.totalInvestmentMinor, useBengaliDigits)}
               </div>
               <p className="text-[11px] text-muted-foreground tabular-nums">
-                এই মাসে জমা: {formatBDT(data.monthInvestmentMinor, useBengaliDigits)} · মোট
+                এই মাসে জমা:{" "}
+                {formatBDT(data.monthInvestmentMinor, useBengaliDigits)} · মোট
                 সম্পদ (নগদ + বিনিয়োগ):{" "}
                 <strong className="text-foreground">
                   {formatBDT(data.totalWealthMinor, useBengaliDigits)}
@@ -320,7 +321,12 @@ export function DashboardView({
               <Plus className="h-4 w-4" />
               <span>নতুন জমা</span>
             </Button>
-            <Button variant="outline" size="sm" asChild className="flex-1 sm:flex-none">
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="flex-1 sm:flex-none"
+            >
               <Link href="/investments">
                 <span>বিস্তারিত</span>
                 <ArrowRight className="h-4 w-4" />
@@ -335,7 +341,7 @@ export function DashboardView({
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div>
             <CardTitle>গত ৭ দিনের আয় বনাম ব্যয়</CardTitle>
-            <CardDescription>ঢাকা সময় অনুযায়ী দৈনিক তুলনা</CardDescription>
+            <CardDescription>সময় অনুযায়ী দৈনিক তুলনা</CardDescription>
           </div>
           <Button variant="ghost" size="sm" asChild className="text-primary">
             <Link href="/reports">
@@ -438,10 +444,17 @@ export function DashboardView({
                     ["h-32", "h-18"],
                     ["h-16", "h-10"],
                   ].map(([h1, h2], idx) => (
-                    <div key={idx} className="flex flex-1 flex-col items-center gap-2">
+                    <div
+                      key={idx}
+                      className="flex flex-1 flex-col items-center gap-2"
+                    >
                       <div className="flex items-end gap-1 sm:gap-1.5">
-                        <Skeleton className={`w-2.5 rounded-t-md sm:w-5 ${h1}`} />
-                        <Skeleton className={`w-2.5 rounded-t-md sm:w-5 ${h2}`} />
+                        <Skeleton
+                          className={`w-2.5 rounded-t-md sm:w-5 ${h1}`}
+                        />
+                        <Skeleton
+                          className={`w-2.5 rounded-t-md sm:w-5 ${h2}`}
+                        />
                       </div>
                       <Skeleton className="h-2.5 w-8 sm:w-10" />
                     </div>

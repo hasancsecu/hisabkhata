@@ -65,12 +65,16 @@ export function TransactionDrawer({
   const [type, setType] = React.useState<TransactionType>(defaultType);
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
-  const [occurredAt, setOccurredAt] = React.useState<string>(getTodayDhakaISO());
+  const [occurredAt, setOccurredAt] =
+    React.useState<string>(getTodayDhakaISO());
   const [note, setNote] = React.useState("");
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
+    {},
+  );
   const [isPending, startTransition] = React.useTransition();
 
-  const [localCategories, setLocalCategories] = React.useState<CategoryOption[]>(categories);
+  const [localCategories, setLocalCategories] =
+    React.useState<CategoryOption[]>(categories);
   const [showNewCategory, setShowNewCategory] = React.useState(false);
   const [newCatName, setNewCatName] = React.useState("");
   const [newCatError, setNewCatError] = React.useState<string | null>(null);
@@ -103,7 +107,7 @@ export function TransactionDrawer({
 
   const filteredCategories = React.useMemo(
     () => localCategories.filter((c) => c.type === type),
-    [localCategories, type]
+    [localCategories, type],
   );
 
   // Reset category if type switches to one that doesn't contain the selected category
@@ -144,7 +148,9 @@ export function TransactionDrawer({
       setLocalCategories((prev) =>
         prev.some((c) => c.id === created.id)
           ? prev
-          : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "bn"))
+          : [...prev, created].sort((a, b) =>
+              a.name.localeCompare(b.name, "bn"),
+            ),
       );
       setCategoryId(created.id);
       setNewCatName("");
@@ -195,7 +201,11 @@ export function TransactionDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <form onSubmit={handleSubmit} className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-2 sm:px-5" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-2 sm:px-5"
+          noValidate
+        >
           {/* Income / Expense Toggle */}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-1">
             <button
@@ -205,7 +215,7 @@ export function TransactionDrawer({
                 "min-h-[42px] rounded-lg text-sm font-semibold transition-all",
                 type === "INCOME"
                   ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               আয় (+)
@@ -217,7 +227,7 @@ export function TransactionDrawer({
                 "min-h-[42px] rounded-lg text-sm font-semibold transition-all",
                 type === "EXPENSE"
                   ? "bg-rose-600 text-white shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               ব্যয় (−)
@@ -242,7 +252,9 @@ export function TransactionDrawer({
               />
             </div>
             {fieldErrors.amount && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.amount}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.amount}
+              </p>
             )}
           </div>
 
@@ -276,7 +288,13 @@ export function TransactionDrawer({
               <div className="space-y-2.5 rounded-xl border border-border bg-secondary/50 p-3">
                 <div className="text-xs font-medium text-muted-foreground">
                   নতুন{" "}
-                  <strong className={type === "INCOME" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                  <strong
+                    className={
+                      type === "INCOME"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }
+                  >
                     {type === "INCOME" ? "আয়ের" : "ব্যয়ের"}
                   </strong>{" "}
                   ক্যাটাগরি যোগ করুন
@@ -315,7 +333,9 @@ export function TransactionDrawer({
                   </Button>
                 </div>
                 {newCatError && (
-                  <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-400">
+                    {newCatError}
+                  </p>
                 )}
               </div>
             )}
@@ -331,7 +351,9 @@ export function TransactionDrawer({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: CATEGORY_FIXED_COLORS[cat.type] }}
+                        style={{
+                          backgroundColor: CATEGORY_FIXED_COLORS[cat.type],
+                        }}
                       />
                       <span>{cat.name}</span>
                     </span>
@@ -340,13 +362,15 @@ export function TransactionDrawer({
               </SelectContent>
             </Select>
             {fieldErrors.categoryId && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.categoryId}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.categoryId}
+              </p>
             )}
           </div>
 
           {/* Date */}
           <div className="space-y-1.5">
-            <Label htmlFor="tx-date">তারিখ (ঢাকা সময়)</Label>
+            <Label htmlFor="tx-date">তারিখ</Label>
             <Input
               id="tx-date"
               type="date"
@@ -359,7 +383,9 @@ export function TransactionDrawer({
               }}
             />
             {fieldErrors.occurredAt && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.occurredAt}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.occurredAt}
+              </p>
             )}
           </div>
 
@@ -375,7 +401,9 @@ export function TransactionDrawer({
               className="min-h-[72px]"
             />
             {fieldErrors.note && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.note}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.note}
+              </p>
             )}
           </div>
 
@@ -386,7 +414,7 @@ export function TransactionDrawer({
               "w-full",
               type === "INCOME"
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                : "bg-rose-600 hover:bg-rose-700 text-white"
+                : "bg-rose-600 hover:bg-rose-700 text-white",
             )}
             disabled={isPending}
           >
@@ -398,7 +426,9 @@ export function TransactionDrawer({
             ) : (
               <>
                 <Save className="h-4 w-4" />
-                <span>{editingTransaction ? "হালনাগাদ করুন" : "সংরক্ষণ করুন"}</span>
+                <span>
+                  {editingTransaction ? "হালনাগাদ করুন" : "সংরক্ষণ করুন"}
+                </span>
               </>
             )}
           </Button>
