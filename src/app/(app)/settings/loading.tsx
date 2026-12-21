@@ -71,7 +71,7 @@ export default function SettingsLoading() {
         </CardContent>
       </Card>
       <Card>
-        <CardContent className="flex items-center justify-between p-4">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3 w-44" />

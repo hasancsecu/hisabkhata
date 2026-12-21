@@ -38,7 +38,7 @@ export default function OfflinePage() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
       <Card className="w-full max-w-sm text-center">
-        <CardContent className="flex flex-col items-center gap-4 p-6">
+        <CardContent className="flex flex-col items-center gap-4 p-6 sm:p-8">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
             <WifiOff className="h-7 w-7" />
           </span>

@@ -324,7 +324,7 @@ export function TransactionsView({
               const isIncome = tx.type === "INCOME";
               return (
                 <Card key={tx.id} className="overflow-hidden">
-                  <CardContent className="p-3.5">
+                  <CardContent className="p-3.5 sm:p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-2.5">
                         <span

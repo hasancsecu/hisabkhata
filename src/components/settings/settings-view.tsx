@@ -642,14 +642,14 @@ export function SettingsView({
       </Card>
 
       {/* Logout Card (great for mobile!) */}
-      <Card className="border-rose-200/70 dark:border-rose-900/50">
-        <CardContent className="flex items-center justify-between gap-4 p-4">
-          <div>
+      <Card className="border-rose-200/80 dark:border-rose-500/25">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="min-w-0">
             <div className="text-sm font-semibold">অ্যাকাউন্ট থেকে লগআউট</div>
-            <div className="text-xs text-muted-foreground">{user.email}</div>
+            <div className="truncate text-xs text-muted-foreground">{user.email}</div>
           </div>
-          <form action={logoutAction}>
-            <Button type="submit" variant="destructive">
+          <form action={logoutAction} className="shrink-0">
+            <Button type="submit" variant="destructive" className="w-full sm:w-auto">
               <LogOut className="h-4 w-4" />
               <span>লগআউট</span>
             </Button>

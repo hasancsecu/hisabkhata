@@ -290,7 +290,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                   overdue && "border-rose-300 dark:border-rose-800/70"
                 )}
               >
-                <CardContent className="p-4 space-y-3">
+                <CardContent className="space-y-3 p-4 sm:p-5">
                   {/* Top Row */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">

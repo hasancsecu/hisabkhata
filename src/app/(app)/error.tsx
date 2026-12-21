@@ -18,7 +18,7 @@ export default function GlobalError({
 
   return (
     <Card className="mx-auto mt-10 max-w-md border-rose-200 dark:border-rose-900/60">
-      <CardContent className="flex flex-col items-center p-6 text-center">
+      <CardContent className="flex flex-col items-center p-6 text-center sm:p-8">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400">
           <AlertTriangle className="h-6 w-6" />
         </span>

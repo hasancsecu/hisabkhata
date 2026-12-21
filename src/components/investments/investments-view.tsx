@@ -322,7 +322,7 @@ export function InvestmentsView({
           <div className="space-y-2.5 sm:hidden">
             {paginatedItems.map((inv) => (
               <Card key={inv.id}>
-                <CardContent className="p-3.5">
+                <CardContent className="p-3.5 sm:p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
