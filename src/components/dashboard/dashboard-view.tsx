@@ -7,8 +7,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   CalendarClock,
+  ChartNoAxesCombined,
   HandCoins,
-  PiggyBank,
   Plus,
   ReceiptText,
   Scale,
@@ -133,7 +133,7 @@ export function DashboardView({
             onClick={() => openInvestmentDrawer({ type: "BANK_DEPOSIT" })}
             className="col-span-2 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-500/35 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20 sm:col-span-1"
           >
-            <PiggyBank className="h-4 w-4" />
+            <ChartNoAxesCombined className="h-4 w-4" />
             <span>বিনিয়োগ</span>
           </Button>
         </div>
@@ -292,7 +292,7 @@ export function DashboardView({
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex items-center gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-600/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
-              <PiggyBank className="h-5 w-5" />
+              <ChartNoAxesCombined className="h-5 w-5" />
             </span>
             <div>
               <div className="text-xs font-medium text-violet-800 dark:text-violet-300 sm:text-sm">

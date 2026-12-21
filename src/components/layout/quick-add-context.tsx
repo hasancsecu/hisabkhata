@@ -24,9 +24,9 @@ import {
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  ChartNoAxesCombined,
   ChevronRight,
   HandCoins,
-  PiggyBank,
   ReceiptText,
 } from "lucide-react";
 
@@ -223,7 +223,7 @@ export function QuickAddProvider({
               className="group flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border border-border bg-background px-4 py-3 text-left transition-all hover:border-violet-500/40 hover:bg-violet-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-violet-500/45 dark:hover:bg-[#1f1a2a]"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 ring-1 ring-violet-500/20 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-400/20">
-                <PiggyBank className="h-5 w-5" />
+                <ChartNoAxesCombined className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="text-sm font-semibold text-foreground">

@@ -4,9 +4,9 @@ import * as React from "react";
 import type { InvestmentType } from "@prisma/client";
 import {
   Building2,
+  ChartNoAxesCombined,
   Landmark,
   Pencil,
-  PiggyBank,
   Plus,
   Search,
   Trash2,
@@ -303,7 +303,7 @@ export function InvestmentsView({
       {filteredItems.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <PiggyBank className="h-10 w-10 text-muted-foreground/50" />
+            <ChartNoAxesCombined className="h-10 w-10 text-muted-foreground/50" />
             <p className="mt-3 text-sm text-muted-foreground">
               {hasFilters
                 ? "এই ফিল্টারে কোনো বিনিয়োগ রেকর্ড পাওয়া যায়নি।"

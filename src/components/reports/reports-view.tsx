@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   Download,
-  PiggyBank,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -265,7 +265,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
         <CardContent className="flex items-center justify-between gap-3 p-3.5 sm:p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
-              <PiggyBank className="h-5 w-5" />
+              <ChartNoAxesCombined className="h-5 w-5" />
             </span>
             <div>
               <div className="text-xs font-medium text-violet-800 dark:text-violet-300">
