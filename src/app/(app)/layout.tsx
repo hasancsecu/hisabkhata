@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getUserCategories } from "@/lib/data";
+import { getUserCategories, getUserInvestmentCategories } from "@/lib/data";
 import { AppShell } from "@/components/layout/app-shell";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,10 @@ export default async function AuthenticatedLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser();
-  const categories = await getUserCategories(user.id);
+  const [categories, investmentCategories] = await Promise.all([
+    getUserCategories(user.id),
+    getUserInvestmentCategories(user.id),
+  ]);
 
   return (
     <AppShell
@@ -21,6 +24,7 @@ export default async function AuthenticatedLayout({
         useBengaliDigits: user.useBengaliDigits,
       }}
       categories={categories}
+      investmentCategories={investmentCategories}
     >
       {children}
     </AppShell>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getUserCategories } from "@/lib/data";
+import { getUserCategories, getUserInvestmentCategories } from "@/lib/data";
 import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata: Metadata = {
@@ -9,7 +9,10 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const categories = await getUserCategories(user.id);
+  const [categories, investmentCategories] = await Promise.all([
+    getUserCategories(user.id),
+    getUserInvestmentCategories(user.id),
+  ]);
 
   return (
     <SettingsView
@@ -21,6 +24,7 @@ export default async function SettingsPage() {
         useBengaliDigits: user.useBengaliDigits,
       }}
       categories={categories}
+      investmentCategories={investmentCategories}
     />
   );
 }

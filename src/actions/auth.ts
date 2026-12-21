@@ -10,7 +10,7 @@ import {
   setSessionCookie,
   verifyPassword,
 } from "@/lib/auth";
-import { DEFAULT_CATEGORIES } from "@/lib/constants";
+import { DEFAULT_CATEGORIES, DEFAULT_INVESTMENT_CATEGORIES } from "@/lib/constants";
 import {
   extractFieldErrors,
   loginSchema,
@@ -109,6 +109,16 @@ export async function registerAction(formData: {
           userId: createdUser.id,
           name: cat.name,
           type: cat.type,
+          color: cat.color,
+        })),
+        skipDuplicates: true,
+      });
+
+      // Seed default Bengali investment categories for the new user
+      await tx.investmentCategory.createMany({
+        data: DEFAULT_INVESTMENT_CATEGORIES.map((cat) => ({
+          userId: createdUser.id,
+          name: cat.name,
           color: cat.color,
         })),
         skipDuplicates: true,

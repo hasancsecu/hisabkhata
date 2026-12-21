@@ -117,6 +117,21 @@ export const INVESTMENT_TYPES: InvestmentType[] = [
   "OTHER",
 ];
 
+export interface DefaultInvestmentCategorySeed {
+  name: string;
+  color: string;
+}
+
+export const DEFAULT_INVESTMENT_CATEGORIES: DefaultInvestmentCategorySeed[] = [
+  { name: "ব্যাংক ডিপোজিট / ডিপিএস", color: "#8b5cf6" },
+  { name: "এফডিআর (FDR)", color: "#7c3aed" },
+  { name: "মিউচুয়াল ফান্ড", color: "#6366f1" },
+  { name: "সঞ্চয়পত্র", color: "#0ea5e9" },
+  { name: "শেয়ার বাজার", color: "#14b8a6" },
+  { name: "স্বর্ণ ও মূল্যবান সম্পদ", color: "#eab308" },
+  { name: "অন্যান্য বিনিয়োগ", color: "#64748b" },
+];
+
 export const MAX_AMOUNT_MINOR = 2_000_000_000; // ৳ ২,০০,০০,০০০ (safe within Postgres INT)
 
 export const DEMO_EMAIL = "demo@hisabkhata.app";

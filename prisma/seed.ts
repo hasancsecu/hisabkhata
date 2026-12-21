@@ -1,6 +1,11 @@
 import { PrismaClient, type TransactionType, type DueDirection, type DueStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { DEFAULT_CATEGORIES, DEMO_EMAIL, DEMO_PASSWORD } from "../src/lib/constants";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_INVESTMENT_CATEGORIES,
+  DEMO_EMAIL,
+  DEMO_PASSWORD,
+} from "../src/lib/constants";
 import { DHAKA_OFFSET, getDhakaDateParts } from "../src/lib/timezone";
 
 const prisma = new PrismaClient();
@@ -46,6 +51,16 @@ async function main() {
       userId: user.id,
       name: cat.name,
       type: cat.type,
+      color: cat.color,
+    })),
+    skipDuplicates: true,
+  });
+
+  // Ensure default investment categories exist idempotently
+  await prisma.investmentCategory.createMany({
+    data: DEFAULT_INVESTMENT_CATEGORIES.map((cat) => ({
+      userId: user.id,
+      name: cat.name,
       color: cat.color,
     })),
     skipDuplicates: true,

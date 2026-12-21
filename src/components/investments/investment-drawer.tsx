@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import type { InvestmentType } from "@prisma/client";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
+import { createInvestmentCategoryAction } from "@/actions/investment-categories";
 import { saveInvestmentAction } from "@/actions/investments";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,15 +25,24 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  CATEGORY_COLOR_PALETTE,
   INVESTMENT_TYPE_COLORS,
   INVESTMENT_TYPE_LABELS,
   INVESTMENT_TYPES,
 } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
+
+export interface InvestmentCategoryOption {
+  id: string;
+  name: string;
+  color: string;
+}
 
 export interface EditableInvestment {
   id: string;
+  categoryId: string | null;
   name: string;
   institution: string | null;
   type: InvestmentType;
@@ -44,6 +54,7 @@ export interface EditableInvestment {
 interface InvestmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  investmentCategories: InvestmentCategoryOption[];
   defaultType?: InvestmentType;
   editingInvestment?: EditableInvestment | null;
   onSuccess?: () => void;
@@ -52,11 +63,13 @@ interface InvestmentDrawerProps {
 export function InvestmentDrawer({
   open,
   onOpenChange,
+  investmentCategories,
   defaultType = "BANK_DEPOSIT",
   editingInvestment,
   onSuccess,
 }: InvestmentDrawerProps) {
   const [type, setType] = React.useState<InvestmentType>(defaultType);
+  const [categoryId, setCategoryId] = React.useState<string>("NONE");
   const [name, setName] = React.useState("");
   const [institution, setInstitution] = React.useState("");
   const [amount, setAmount] = React.useState("");
@@ -65,11 +78,28 @@ export function InvestmentDrawer({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [isPending, startTransition] = React.useTransition();
 
+  const [localCategories, setLocalCategories] =
+    React.useState<InvestmentCategoryOption[]>(investmentCategories);
+  const [showNewCategory, setShowNewCategory] = React.useState(false);
+  const [newCatName, setNewCatName] = React.useState("");
+  const [newCatColor, setNewCatColor] = React.useState<string>("#8b5cf6");
+  const [newCatError, setNewCatError] = React.useState<string | null>(null);
+  const [isCreatingCat, startCreateCat] = React.useTransition();
+
+  React.useEffect(() => {
+    setLocalCategories(investmentCategories);
+  }, [investmentCategories]);
+
   React.useEffect(() => {
     if (!open) return;
     setFieldErrors({});
+    setShowNewCategory(false);
+    setNewCatName("");
+    setNewCatError(null);
+    setNewCatColor("#8b5cf6");
     if (editingInvestment) {
       setType(editingInvestment.type);
+      setCategoryId(editingInvestment.categoryId ?? "NONE");
       setName(editingInvestment.name);
       setInstitution(editingInvestment.institution ?? "");
       setAmount(minorToInputString(editingInvestment.amountMinor));
@@ -77,6 +107,7 @@ export function InvestmentDrawer({
       setNote(editingInvestment.note ?? "");
     } else {
       setType(defaultType);
+      setCategoryId("NONE");
       setName("");
       setInstitution("");
       setAmount("");
@@ -85,6 +116,40 @@ export function InvestmentDrawer({
     }
   }, [open, editingInvestment, defaultType]);
 
+  const handleCreateCategory = () => {
+    const trimmed = newCatName.trim();
+    if (!trimmed) {
+      setNewCatError("ক্যাটাগরির নাম লিখুন");
+      return;
+    }
+    setNewCatError(null);
+
+    startCreateCat(async () => {
+      const res = await createInvestmentCategoryAction({
+        name: trimmed,
+        color: newCatColor,
+      });
+
+      if (!res.ok || !res.data) {
+        const msg = res.ok ? "ক্যাটাগরি যোগ করা যায়নি" : res.error;
+        setNewCatError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const created = res.data;
+      setLocalCategories((prev) =>
+        prev.some((c) => c.id === created.id)
+          ? prev
+          : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "bn"))
+      );
+      setCategoryId(created.id);
+      setNewCatName("");
+      setShowNewCategory(false);
+      toast.success(res.message ?? "নতুন বিনিয়োগ ক্যাটাগরি যোগ হয়েছে");
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
@@ -92,6 +157,7 @@ export function InvestmentDrawer({
     startTransition(async () => {
       const res = await saveInvestmentAction({
         id: editingInvestment?.id,
+        categoryId: categoryId === "NONE" ? null : categoryId,
         type,
         name,
         institution: institution || null,
@@ -149,6 +215,121 @@ export function InvestmentDrawer({
             </Select>
             {fieldErrors.type && (
               <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.type}</p>
+            )}
+          </div>
+
+          {/* Investment Category + Inline Creator */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="inv-category">বিনিয়োগ ক্যাটাগরি (ঐচ্ছিক)</Label>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewCategory((prev) => !prev);
+                  setNewCatError(null);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-300"
+              >
+                {showNewCategory ? (
+                  <>
+                    <X className="h-3.5 w-3.5" />
+                    <span>বন্ধ করুন</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>নতুন ক্যাটাগরি</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {showNewCategory && (
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/50 p-3">
+                <div className="text-xs font-medium text-muted-foreground">
+                  নতুন{" "}
+                  <strong className="text-violet-700 dark:text-violet-300">
+                    বিনিয়োগের
+                  </strong>{" "}
+                  ক্যাটাগরি যোগ করুন
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="ক্যাটাগরির নাম..."
+                    value={newCatName}
+                    onChange={(e) => {
+                      setNewCatName(e.target.value);
+                      if (newCatError) setNewCatError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleCreateCategory();
+                      }
+                    }}
+                    className="h-10 min-h-[40px] flex-1 text-sm"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleCreateCategory}
+                    disabled={isCreatingCat}
+                    className="h-10 shrink-0 bg-violet-600 px-3 text-white hover:bg-violet-700"
+                  >
+                    {isCreatingCat ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" />
+                        <span>যোগ</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CATEGORY_COLOR_PALETTE.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setNewCatColor(hex)}
+                      aria-label={`রঙ ${hex}`}
+                      className={cn(
+                        "h-6 w-6 rounded-full border-2 transition-transform",
+                        newCatColor === hex
+                          ? "scale-110 border-foreground"
+                          : "border-transparent hover:scale-105"
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                {newCatError && (
+                  <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
+                )}
+              </div>
+            )}
+
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger id="inv-category">
+                <SelectValue placeholder="ক্যাটাগরি নির্বাচন করুন" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NONE">ক্যাটাগরিবিহীন</SelectItem>
+                {localCategories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span>{cat.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {fieldErrors.categoryId && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.categoryId}</p>
             )}
           </div>
 

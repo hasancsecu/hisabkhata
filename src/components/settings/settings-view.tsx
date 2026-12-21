@@ -19,8 +19,13 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { logoutAction, updateSettingsAction } from "@/actions/auth";
 import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
+import {
+  createInvestmentCategoryAction,
+  deleteInvestmentCategoryAction,
+} from "@/actions/investment-categories";
 import { usePwaInstall } from "@/components/pwa/pwa-provider";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
+import type { InvestmentCategoryOption } from "@/components/investments/investment-drawer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +46,12 @@ import { CATEGORY_COLOR_PALETTE } from "@/lib/constants";
 import { formatBDT } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
+type CategoryGroupType = TransactionType | "INVESTMENT";
+
+type DeleteCategoryTarget =
+  | { kind: "TRANSACTION"; id: string; name: string; label: string }
+  | { kind: "INVESTMENT"; id: string; name: string; label: string };
+
 interface SettingsViewProps {
   user: {
     name: string;
@@ -50,9 +61,14 @@ interface SettingsViewProps {
     useBengaliDigits: boolean;
   };
   categories: CategoryOption[];
+  investmentCategories: InvestmentCategoryOption[];
 }
 
-export function SettingsView({ user, categories }: SettingsViewProps) {
+export function SettingsView({
+  user,
+  categories,
+  investmentCategories,
+}: SettingsViewProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const { canInstall, isInstalled, isIOS, promptInstall } = usePwaInstall();
   const [mounted, setMounted] = React.useState(false);
@@ -62,10 +78,10 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
   const [isSavingProfile, startSaveProfile] = React.useTransition();
 
   const [catName, setCatName] = React.useState("");
-  const [catType, setCatType] = React.useState<TransactionType>("EXPENSE");
+  const [catType, setCatType] = React.useState<CategoryGroupType>("EXPENSE");
   const [catColor, setCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
   const [deleteCategoryTarget, setDeleteCategoryTarget] =
-    React.useState<CategoryOption | null>(null);
+    React.useState<DeleteCategoryTarget | null>(null);
   const [isSavingCat, startSaveCat] = React.useTransition();
 
   React.useEffect(() => {
@@ -91,11 +107,17 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
       return;
     }
     startSaveCat(async () => {
-      const res = await createCategoryAction({
-        name: catName,
-        type: catType,
-        color: catColor,
-      });
+      const res =
+        catType === "INVESTMENT"
+          ? await createInvestmentCategoryAction({
+              name: catName,
+              color: catColor,
+            })
+          : await createCategoryAction({
+              name: catName,
+              type: catType,
+              color: catColor,
+            });
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -108,7 +130,10 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
   const handleConfirmDeleteCategory = () => {
     if (!deleteCategoryTarget) return;
     startSaveCat(async () => {
-      const res = await deleteCategoryAction(deleteCategoryTarget.id);
+      const res =
+        deleteCategoryTarget.kind === "INVESTMENT"
+          ? await deleteInvestmentCategoryAction(deleteCategoryTarget.id)
+          : await deleteCategoryAction(deleteCategoryTarget.id);
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -239,34 +264,46 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
       <Card>
         <CardHeader>
           <CardTitle>ক্যাটাগরি পরিচালনা</CardTitle>
-          <CardDescription>নতুন আয় বা ব্যয়ের ক্যাটাগরি যোগ বা মুছুন</CardDescription>
+          <CardDescription>আয়, ব্যয় ও বিনিয়োগের ক্যাটাগরি যোগ বা মুছুন</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <form onSubmit={handleAddCategory} className="space-y-3 rounded-xl bg-secondary/40 p-3.5">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => setCatType("INCOME")}
                 className={cn(
-                  "min-h-[40px] rounded-lg text-sm font-semibold transition-colors",
+                  "min-h-[40px] rounded-lg text-xs font-semibold transition-colors sm:text-sm",
                   catType === "INCOME"
                     ? "bg-emerald-600 text-white"
                     : "bg-card text-muted-foreground border border-border"
                 )}
               >
-                আয়ের ক্যাটাগরি
+                আয়
               </button>
               <button
                 type="button"
                 onClick={() => setCatType("EXPENSE")}
                 className={cn(
-                  "min-h-[40px] rounded-lg text-sm font-semibold transition-colors",
+                  "min-h-[40px] rounded-lg text-xs font-semibold transition-colors sm:text-sm",
                   catType === "EXPENSE"
                     ? "bg-rose-600 text-white"
                     : "bg-card text-muted-foreground border border-border"
                 )}
               >
-                ব্যয়ের ক্যাটাগরি
+                ব্যয়
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatType("INVESTMENT")}
+                className={cn(
+                  "min-h-[40px] rounded-lg text-xs font-semibold transition-colors sm:text-sm",
+                  catType === "INVESTMENT"
+                    ? "bg-violet-600 text-white"
+                    : "bg-card text-muted-foreground border border-border"
+                )}
+              >
+                বিনিয়োগ
               </button>
             </div>
 
@@ -320,7 +357,14 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
                   <span>{cat.name}</span>
                   <button
                     type="button"
-                    onClick={() => setDeleteCategoryTarget(cat)}
+                    onClick={() =>
+                      setDeleteCategoryTarget({
+                        kind: "TRANSACTION",
+                        id: cat.id,
+                        name: cat.name,
+                        label: cat.type === "INCOME" ? "আয়" : "ব্যয়",
+                      })
+                    }
                     aria-label={`${cat.name} মুছুন`}
                     disabled={isSavingCat}
                     className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
@@ -350,7 +394,14 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
                   <span>{cat.name}</span>
                   <button
                     type="button"
-                    onClick={() => setDeleteCategoryTarget(cat)}
+                    onClick={() =>
+                      setDeleteCategoryTarget({
+                        kind: "TRANSACTION",
+                        id: cat.id,
+                        name: cat.name,
+                        label: cat.type === "INCOME" ? "আয়" : "ব্যয়",
+                      })
+                    }
                     aria-label={`${cat.name} মুছুন`}
                     disabled={isSavingCat}
                     className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
@@ -360,6 +411,54 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Investment categories */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Badge
+                variant="outline"
+                className="border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300"
+              >
+                বিনিয়োগের ক্যাটাগরি
+              </Badge>
+            </div>
+            {investmentCategories.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                এখনো কোনো বিনিয়োগ ক্যাটাগরি যোগ করা হয়নি।
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {investmentCategories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-3 pr-1.5 text-xs font-medium"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    <span>{cat.name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteCategoryTarget({
+                          kind: "INVESTMENT",
+                          id: cat.id,
+                          name: cat.name,
+                          label: "বিনিয়োগ",
+                        })
+                      }
+                      aria-label={`${cat.name} মুছুন`}
+                      disabled={isSavingCat}
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -436,10 +535,10 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
             <AlertDialogDescription>
               {deleteCategoryTarget && (
                 <>
-                  <strong>{deleteCategoryTarget.name}</strong> (
-                  {deleteCategoryTarget.type === "INCOME" ? "আয়" : "ব্যয়"}) ক্যাটাগরিটি
-                  মুছে যাবে। এই ক্যাটাগরির পূর্বের লেনদেনগুলো নিরাপদ থাকবে, তবে
-                  ক্যাটাগরিবিহীন হিসেবে দেখাবে।
+                  <strong>{deleteCategoryTarget.name}</strong> ({deleteCategoryTarget.label})
+                  ক্যাটাগরিটি মুছে যাবে। এই ক্যাটাগরির পূর্বের{" "}
+                  {deleteCategoryTarget.kind === "INVESTMENT" ? "বিনিয়োগগুলো" : "লেনদেনগুলো"}{" "}
+                  নিরাপদ থাকবে, তবে ক্যাটাগরিবিহীন হিসেবে দেখাবে।
                 </>
               )}
             </AlertDialogDescription>

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
+import type { InvestmentCategoryOption } from "@/components/investments/investment-drawer";
 import { QuickAddProvider, useQuickAdd } from "./quick-add-context";
 
 const NAV_ITEMS = [
@@ -268,14 +269,20 @@ function ShellInner({
 export function AppShell({
   user,
   categories,
+  investmentCategories,
   children,
 }: {
   user: AppShellUser;
   categories: CategoryOption[];
+  investmentCategories: InvestmentCategoryOption[];
   children: React.ReactNode;
 }) {
   return (
-    <QuickAddProvider categories={categories} useBengaliDigits={user.useBengaliDigits}>
+    <QuickAddProvider
+      categories={categories}
+      investmentCategories={investmentCategories}
+      useBengaliDigits={user.useBengaliDigits}
+    >
       <ShellInner user={user}>{children}</ShellInner>
     </QuickAddProvider>
   );

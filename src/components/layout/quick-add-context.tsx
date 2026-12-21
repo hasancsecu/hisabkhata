@@ -13,6 +13,7 @@ import { PaymentDrawer, type PaymentTargetDue } from "@/components/dues/payment-
 import {
   InvestmentDrawer,
   type EditableInvestment,
+  type InvestmentCategoryOption,
 } from "@/components/investments/investment-drawer";
 import {
   Drawer,
@@ -60,10 +61,12 @@ export function useQuickAdd() {
 export function QuickAddProvider({
   children,
   categories,
+  investmentCategories,
   useBengaliDigits,
 }: {
   children: React.ReactNode;
   categories: CategoryOption[];
+  investmentCategories: InvestmentCategoryOption[];
   useBengaliDigits: boolean;
 }) {
   const [chooserOpen, setChooserOpen] = React.useState(false);
@@ -265,6 +268,7 @@ export function QuickAddProvider({
       <InvestmentDrawer
         open={invOpen}
         onOpenChange={setInvOpen}
+        investmentCategories={investmentCategories}
         defaultType={invDefaultType}
         editingInvestment={editingInv}
       />

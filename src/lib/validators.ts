@@ -145,8 +145,21 @@ export const settingsSchema = z.object({
   useBengaliDigits: z.boolean(),
 });
 
+export const investmentCategorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "ক্যাটাগরির নাম লিখুন")
+    .max(50, "নাম সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "সঠিক রঙ নির্বাচন করুন")
+    .default("#8b5cf6"),
+});
+
 export const investmentSchema = z.object({
   id: z.string().optional(),
+  categoryId: z.string().optional().nullable(),
   type: z.enum(
     ["BANK_DEPOSIT", "MUTUAL_FUND", "SANCHAYPATRA", "STOCK", "GOLD", "OTHER"],
     { errorMap: () => ({ message: "বিনিয়োগের ধরন নির্বাচন করুন" }) }

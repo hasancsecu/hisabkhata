@@ -90,8 +90,9 @@ export function InvestmentsView({
       if (q) {
         const matchName = item.name.toLowerCase().includes(q);
         const matchInst = (item.institution ?? "").toLowerCase().includes(q);
+        const matchCat = (item.categoryName ?? "").toLowerCase().includes(q);
         const matchNote = item.note.toLowerCase().includes(q);
-        if (!matchName && !matchInst && !matchNote) return false;
+        if (!matchName && !matchInst && !matchCat && !matchNote) return false;
       }
       return true;
     });
@@ -344,6 +345,7 @@ export function InvestmentsView({
                             </div>
                           )}
                           <div className="text-xs text-muted-foreground">
+                            {inv.categoryName ? `${inv.categoryName} · ` : ""}
                             {formatDhakaDate(inv.investedAt, useBengaliDigits)}
                           </div>
                           {inv.note && (
@@ -416,9 +418,12 @@ export function InvestmentsView({
                         <span className="inline-flex items-center gap-2 text-xs font-medium">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: INVESTMENT_TYPE_COLORS[inv.type] }}
+                            style={{
+                              backgroundColor:
+                                inv.categoryColor ?? INVESTMENT_TYPE_COLORS[inv.type],
+                            }}
                           />
-                          {INVESTMENT_TYPE_SHORT_LABELS[inv.type]}
+                          {inv.categoryName ?? INVESTMENT_TYPE_SHORT_LABELS[inv.type]}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-medium">{inv.name}</td>

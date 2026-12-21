@@ -9,6 +9,7 @@ import { extractFieldErrors, investmentSchema, type ActionResult } from "@/lib/v
 
 export interface InvestmentInput {
   id?: string;
+  categoryId?: string | null;
   type: InvestmentType;
   name: string;
   institution?: string | null;
@@ -30,6 +31,22 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
   }
 
   try {
+    const categoryId = parsed.data.categoryId?.trim() || null;
+
+    if (categoryId) {
+      const cat = await prisma.investmentCategory.findFirst({
+        where: { id: categoryId, userId: user.id },
+        select: { id: true },
+      });
+      if (!cat) {
+        return {
+          ok: false,
+          error: "নির্বাচিত বিনিয়োগ ক্যাটাগরিটি পাওয়া যায়নি",
+          fieldErrors: { categoryId: "বৈধ ক্যাটাগরি নির্বাচন করুন" },
+        };
+      }
+    }
+
     const investedAt = parseDhakaDateInput(parsed.data.investedAt);
     const institution = parsed.data.institution?.trim() || null;
 
@@ -46,6 +63,7 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
       await prisma.investment.update({
         where: { id: existing.id },
         data: {
+          categoryId,
           type: parsed.data.type,
           name: parsed.data.name,
           institution,
@@ -62,6 +80,7 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
     await prisma.investment.create({
       data: {
         userId: user.id,
+        categoryId,
         type: parsed.data.type,
         name: parsed.data.name,
         institution,

@@ -23,6 +23,18 @@ export async function getUserCategories(userId: string) {
   });
 }
 
+export async function getUserInvestmentCategories(userId: string) {
+  return prisma.investmentCategory.findMany({
+    where: { userId },
+    orderBy: [{ name: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      color: true,
+    },
+  });
+}
+
 export interface DashboardSummary {
   totalIncomeMinor: number;
   totalExpenseMinor: number;
@@ -613,6 +625,9 @@ export async function getReportData(
 
 export interface InvestmentItem {
   id: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryColor: string | null;
   name: string;
   institution: string | null;
   type: InvestmentType;
@@ -627,6 +642,9 @@ export async function getInvestmentsList(userId: string) {
   const rows = await prisma.investment.findMany({
     where: { userId },
     orderBy: [{ investedAt: "desc" }, { createdAt: "desc" }],
+    include: {
+      category: { select: { id: true, name: true, color: true } },
+    },
     take: 2000,
   });
 
@@ -656,6 +674,9 @@ export async function getInvestmentsList(userId: string) {
   return {
     items: rows.map((r) => ({
       id: r.id,
+      categoryId: r.categoryId,
+      categoryName: r.category?.name ?? null,
+      categoryColor: r.category?.color ?? null,
       name: r.name,
       institution: r.institution,
       type: r.type,
