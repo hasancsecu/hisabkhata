@@ -1,14 +1,22 @@
 "use client";
 
 import * as React from "react";
+import { X } from "lucide-react";
 import { Drawer as DrawerPrimitive } from "vaul";
 import { cn } from "@/lib/utils";
 
 const Drawer = ({
-  shouldScaleBackground = true,
+  shouldScaleBackground = false,
+  handleOnly = true,
+  repositionInputs = true,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
-  <DrawerPrimitive.Root shouldScaleBackground={shouldScaleBackground} {...props} />
+  <DrawerPrimitive.Root
+    shouldScaleBackground={shouldScaleBackground}
+    handleOnly={handleOnly}
+    repositionInputs={repositionInputs}
+    {...props}
+  />
 );
 Drawer.displayName = "Drawer";
 
@@ -37,25 +45,44 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex max-h-[92dvh] flex-col rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl sm:mx-auto sm:max-w-lg",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl outline-none sm:mx-auto sm:max-w-lg",
         className
       )}
       {...props}
     >
-      <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
-      <div className="flex-1 overflow-y-auto overscroll-contain pb-safe">{children}</div>
+      {/* Dedicated drag handle bar + explicit close button */}
+      <div className="relative flex shrink-0 items-center justify-center border-b border-border/40 py-2.5">
+        <DrawerPrimitive.Handle
+          className="h-1.5 w-12 cursor-grab rounded-full bg-muted-foreground/35 active:cursor-grabbing"
+          aria-label="নিচে টেনে বন্ধ করুন"
+        />
+        <DrawerPrimitive.Close
+          aria-label="বন্ধ করুন"
+          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="h-4 w-4" />
+        </DrawerPrimitive.Close>
+      </div>
+
+      {/* Scrollable form area — protected from drag-to-dismiss */}
+      <div
+        data-vaul-no-drag
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y pb-[max(1.5rem,env(safe-area-inset-bottom))] [WebkitOverflowScrolling:touch]"
+      >
+        {children}
+      </div>
     </DrawerPrimitive.Content>
   </DrawerPortal>
 ));
 DrawerContent.displayName = "DrawerContent";
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("grid gap-1 px-5 pt-4 pb-2 text-left", className)} {...props} />
+  <div className={cn("grid gap-1 px-5 pt-3 pb-2 text-left", className)} {...props} />
 );
 DrawerHeader.displayName = "DrawerHeader";
 
 const DrawerFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("mt-auto flex flex-col gap-2 px-5 pt-2 pb-5", className)} {...props} />
+  <div className={cn("mt-auto flex flex-col gap-2 px-5 pt-2 pb-4", className)} {...props} />
 );
 DrawerFooter.displayName = "DrawerFooter";
 

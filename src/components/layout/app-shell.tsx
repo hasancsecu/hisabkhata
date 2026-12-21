@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
+import { InstallAppBanner } from "@/components/pwa/pwa-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
@@ -192,6 +193,7 @@ function ShellInner({
 
         {/* Page Content */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 py-4 pb-28 sm:px-6 sm:py-6 md:pb-10">
+          <InstallAppBanner />
           {children}
         </main>
       </div>

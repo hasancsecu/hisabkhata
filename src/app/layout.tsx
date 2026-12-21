@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
 import { Toaster } from "sonner";
+import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -20,6 +21,15 @@ export const metadata: Metadata = {
     "সহজ ও নিরাপদ বাংলা ব্যক্তিগত হিসাবখাতা। দৈনিক আয়, ব্যয়, পাওনা, দেনা এবং দিন-মাস-বছরভিত্তিক রিপোর্ট এক জায়গায়।",
   applicationName: "হিসাবখাতা",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -53,7 +63,7 @@ export default function RootLayout({
           themes={["light", "dark"]}
           disableTransitionOnChange
         >
-          {children}
+          <PwaProvider>{children}</PwaProvider>
           <Toaster
             position="top-center"
             richColors

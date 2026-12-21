@@ -120,7 +120,7 @@ export function PaymentDrawer({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 pt-4" noValidate>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 scroll-mt-6">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="pay-amount">পরিশোধের পরিমাণ (টাকা ৳)</Label>
               <button
@@ -143,7 +143,6 @@ export function PaymentDrawer({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="pl-9 text-lg font-semibold tabular-nums"
-                autoFocus
               />
             </div>
             {fieldErrors.amount && (

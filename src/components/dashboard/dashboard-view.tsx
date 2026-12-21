@@ -27,9 +27,18 @@ import {
 import { useQuickAdd } from "@/components/layout/quick-add-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { DashboardSummary } from "@/lib/data";
-import { DUE_DIRECTION_SHORT_LABELS, DUE_STATUS_SHORT_LABELS } from "@/lib/constants";
+import {
+  DUE_DIRECTION_SHORT_LABELS,
+  DUE_STATUS_SHORT_LABELS,
+} from "@/lib/constants";
 import { formatBDT, formatBDTCompact } from "@/lib/currency";
 import {
   formatDhakaDate,
@@ -53,14 +62,17 @@ export function DashboardView({
   useBengaliDigits,
   data,
 }: DashboardViewProps) {
-  const { openTransactionDrawer, openDueDrawer, openPaymentDrawer } = useQuickAdd();
+  const { openTransactionDrawer, openDueDrawer, openPaymentDrawer } =
+    useQuickAdd();
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
-  const hasChartData = data.last7DaysChart.some((d) => d.incomeMinor > 0 || d.expenseMinor > 0);
+  const hasChartData = data.last7DaysChart.some(
+    (d) => d.incomeMinor > 0 || d.expenseMinor > 0,
+  );
 
   return (
     <div className="space-y-5">
@@ -68,7 +80,7 @@ export function DashboardView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-            আসসালামু আলাইকুম, {userName}
+            সালাম, {userName}
           </h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
             আজ {todayLabel} · চলতি মাস: {monthLabel}
@@ -170,13 +182,16 @@ export function DashboardView({
                 "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
                 data.netBalanceMinor >= 0
                   ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-rose-700 dark:text-rose-400"
+                  : "text-rose-700 dark:text-rose-400",
               )}
             >
               {formatBDT(data.netBalanceMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              চলতি মাসে: {formatBDT(data.monthNetMinor, useBengaliDigits, { showSign: true })}
+              চলতি মাসে:{" "}
+              {formatBDT(data.monthNetMinor, useBengaliDigits, {
+                showSign: true,
+              })}
             </p>
           </CardContent>
         </Card>
@@ -196,7 +211,9 @@ export function DashboardView({
               {formatBDT(data.totalReceivableRemainingMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.openReceivableCount > 0 ? "চলমান পাওনা হিসাব" : "কোনো বাকি পাওনা নেই"}
+              {data.openReceivableCount > 0
+                ? "চলমান পাওনা হিসাব"
+                : "কোনো বাকি পাওনা নেই"}
             </p>
           </CardContent>
         </Card>
@@ -216,7 +233,9 @@ export function DashboardView({
               {formatBDT(data.totalPayableRemainingMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.openPayableCount > 0 ? "চলমান দেনা হিসাব" : "কোনো বাকি দেনা নেই"}
+              {data.openPayableCount > 0
+                ? "চলমান দেনা হিসাব"
+                : "কোনো বাকি দেনা নেই"}
             </p>
           </CardContent>
         </Card>
@@ -237,13 +256,17 @@ export function DashboardView({
                 "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
                 data.netDuePositionMinor >= 0
                   ? "text-sky-700 dark:text-sky-400"
-                  : "text-amber-700 dark:text-amber-400"
+                  : "text-amber-700 dark:text-amber-400",
               )}
             >
-              {formatBDT(data.netDuePositionMinor, useBengaliDigits, { showSign: true })}
+              {formatBDT(data.netDuePositionMinor, useBengaliDigits, {
+                showSign: true,
+              })}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.netDuePositionMinor >= 0 ? "পাওনা দেনার চেয়ে বেশি" : "দেনা পাওনার চেয়ে বেশি"}
+              {data.netDuePositionMinor >= 0
+                ? "পাওনা দেনার চেয়ে বেশি"
+                : "দেনা পাওনার চেয়ে বেশি"}
             </p>
           </CardContent>
         </Card>
@@ -286,7 +309,11 @@ export function DashboardView({
                     data={data.last7DaysChart}
                     margin={{ top: 8, right: 6, left: -12, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="var(--border)"
+                    />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
@@ -297,13 +324,16 @@ export function DashboardView({
                       tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                       axisLine={false}
                       tickLine={false}
-                      tickFormatter={(v) => formatBDTCompact(Number(v) * 100, useBengaliDigits)}
+                      tickFormatter={(v) =>
+                        formatBDTCompact(Number(v) * 100, useBengaliDigits)
+                      }
                     />
                     <Tooltip
                       cursor={{ fill: "var(--secondary)", opacity: 0.5 }}
                       content={({ active, payload, label }) => {
                         if (!active || !payload?.length) return null;
-                        const row = payload[0].payload as (typeof data.last7DaysChart)[number];
+                        const row = payload[0]
+                          .payload as (typeof data.last7DaysChart)[number];
                         return (
                           <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-lg">
                             <div className="mb-1 font-semibold">{label}</div>
@@ -323,8 +353,20 @@ export function DashboardView({
                         );
                       }}
                     />
-                    <Bar dataKey="income" name="আয়" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                    <Bar dataKey="expense" name="ব্যয়" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                    <Bar
+                      dataKey="income"
+                      name="আয়"
+                      fill="#10b981"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={24}
+                    />
+                    <Bar
+                      dataKey="expense"
+                      name="ব্যয়"
+                      fill="#f43f5e"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={24}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -381,7 +423,7 @@ export function DashboardView({
                           "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
                           isIncome
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
-                            : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400"
+                            : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400",
                         )}
                       >
                         {isIncome ? (
@@ -392,11 +434,15 @@ export function DashboardView({
                       </span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold">
-                          {tx.categoryName ?? (isIncome ? "অন্যান্য আয়" : "অন্যান্য ব্যয়")}
+                          {tx.categoryName ??
+                            (isIncome ? "অন্যান্য আয়" : "অন্যান্য ব্যয়")}
                         </div>
                         <div className="truncate text-xs text-muted-foreground">
                           {tx.note ? `${tx.note} · ` : ""}
-                          {formatDhakaDateShort(tx.occurredAt, useBengaliDigits)}
+                          {formatDhakaDateShort(
+                            tx.occurredAt,
+                            useBengaliDigits,
+                          )}
                         </div>
                       </div>
                     </div>
@@ -405,7 +451,7 @@ export function DashboardView({
                         "shrink-0 text-sm font-bold tabular-nums sm:text-base",
                         isIncome
                           ? "text-emerald-700 dark:text-emerald-400"
-                          : "text-rose-700 dark:text-rose-400"
+                          : "text-rose-700 dark:text-rose-400",
                       )}
                     >
                       {isIncome ? "+" : "-"}
@@ -451,7 +497,9 @@ export function DashboardView({
                         <span className="truncate text-sm font-semibold">
                           {due.counterpartyName}
                         </span>
-                        <Badge variant={isReceivable ? "receivable" : "payable"}>
+                        <Badge
+                          variant={isReceivable ? "receivable" : "payable"}
+                        >
                           {DUE_DIRECTION_SHORT_LABELS[due.direction]}
                         </Badge>
                         <Badge variant="outline" className="text-[10px]">
@@ -463,7 +511,8 @@ export function DashboardView({
                           <span
                             className={cn(
                               "inline-flex items-center gap-1",
-                              overdue && "font-medium text-rose-600 dark:text-rose-400"
+                              overdue &&
+                                "font-medium text-rose-600 dark:text-rose-400",
                             )}
                           >
                             <CalendarClock className="h-3.5 w-3.5" />
@@ -481,7 +530,7 @@ export function DashboardView({
                           "text-sm font-bold tabular-nums sm:text-base",
                           isReceivable
                             ? "text-sky-700 dark:text-sky-400"
-                            : "text-amber-700 dark:text-amber-400"
+                            : "text-amber-700 dark:text-amber-400",
                         )}
                       >
                         {formatBDT(due.remainingMinor, useBengaliDigits)}

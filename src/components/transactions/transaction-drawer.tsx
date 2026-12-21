@@ -174,7 +174,7 @@ export function TransactionDrawer({
           </div>
 
           {/* Amount */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 scroll-mt-6">
             <Label htmlFor="tx-amount">পরিমাণ (টাকা ৳)</Label>
             <div className="relative">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
@@ -188,7 +188,6 @@ export function TransactionDrawer({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="pl-9 text-lg font-semibold tabular-nums"
-                autoFocus={!editingTransaction}
               />
             </div>
             {fieldErrors.amount && (
@@ -238,7 +237,7 @@ export function TransactionDrawer({
           </div>
 
           {/* Note */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 scroll-mt-6">
             <Label htmlFor="tx-note">নোট (ঐচ্ছিক)</Label>
             <Textarea
               id="tx-note"

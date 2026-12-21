@@ -3,12 +3,15 @@
 import * as React from "react";
 import type { TransactionType } from "@prisma/client";
 import {
+  CheckCircle2,
+  Download,
   Globe,
   Loader2,
   LogOut,
   Moon,
   Plus,
   Save,
+  Smartphone,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -16,6 +19,7 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { logoutAction, updateSettingsAction } from "@/actions/auth";
 import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
+import { usePwaInstall } from "@/components/pwa/pwa-provider";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +44,7 @@ interface SettingsViewProps {
 
 export function SettingsView({ user, categories }: SettingsViewProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { canInstall, isInstalled, isIOS, promptInstall } = usePwaInstall();
   const [mounted, setMounted] = React.useState(false);
 
   const [name, setName] = React.useState(user.name);
@@ -342,6 +347,51 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
               ))}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* PWA Install Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-primary" />
+            <span>অ্যাপ হিসেবে ইনস্টল করুন</span>
+          </CardTitle>
+          <CardDescription>
+            Chrome বা মোবাইল ব্রাউজার থেকে হিসাবখাতা অ্যাপ হিসেবে ইনস্টল করুন
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isInstalled ? (
+            <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>হিসাবখাতা ইতিমধ্যে অ্যাপ হিসেবে ইনস্টল করা আছে</span>
+            </div>
+          ) : canInstall ? (
+            <Button
+              type="button"
+              onClick={async () => {
+                const outcome = await promptInstall();
+                if (outcome === "accepted") {
+                  toast.success("হিসাবখাতা সফলভাবে ইনস্টল হচ্ছে!");
+                }
+              }}
+              className="w-full sm:w-auto"
+            >
+              <Download className="h-4 w-4" />
+              <span>হিসাবখাতা ইনস্টল করুন</span>
+            </Button>
+          ) : isIOS ? (
+            <p className="text-sm text-muted-foreground">
+              Safari-তে নিচের <strong>Share</strong> বাটনে ট্যাপ করে{" "}
+              <strong>Add to Home Screen</strong> নির্বাচন করুন।
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Chrome-এর অ্যাড্রেস বারের <strong>ইনস্টল আইকন</strong> অথবা মেনু (⋮) থেকে{" "}
+              <strong>Install অ্যাপ / Add to Home screen</strong> চাপুন।
+            </p>
+          )}
         </CardContent>
       </Card>
 

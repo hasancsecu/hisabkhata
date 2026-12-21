@@ -18,12 +18,15 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow API health endpoint, Next internals, and static files
+  // Allow API health endpoint, PWA assets, Next internals, and static files
   if (
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/_next") ||
+    pathname.startsWith("/icons/") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||
+    pathname === "/sw.js" ||
+    pathname === "/offline" ||
     /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?)$/i.test(pathname)
   ) {
     return NextResponse.next();
