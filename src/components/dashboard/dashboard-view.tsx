@@ -81,7 +81,7 @@ export function DashboardView({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Greeting Banner */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -152,7 +152,7 @@ export function DashboardView({
                 <TrendingUp className="h-4 w-4" />
               </span>
             </div>
-            <div className="mt-2 text-lg font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-300 sm:text-2xl">
+            <div className="mt-2 break-words text-base font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-300 sm:text-2xl">
               {formatBDT(data.totalIncomeMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
@@ -172,7 +172,7 @@ export function DashboardView({
                 <TrendingDown className="h-4 w-4" />
               </span>
             </div>
-            <div className="mt-2 text-lg font-bold tracking-tight text-rose-800 tabular-nums dark:text-rose-300 sm:text-2xl">
+            <div className="mt-2 break-words text-base font-bold tracking-tight text-rose-800 tabular-nums dark:text-rose-300 sm:text-2xl">
               {formatBDT(data.totalExpenseMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
@@ -194,7 +194,7 @@ export function DashboardView({
             </div>
             <div
               className={cn(
-                "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
+                "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
                 data.netBalanceMinor >= 0
                   ? "text-emerald-700 dark:text-emerald-400"
                   : "text-rose-700 dark:text-rose-400",
@@ -222,7 +222,7 @@ export function DashboardView({
                 <HandCoins className="h-4 w-4" />
               </span>
             </div>
-            <div className="mt-2 text-lg font-bold tracking-tight text-sky-800 tabular-nums dark:text-sky-300 sm:text-2xl">
+            <div className="mt-2 break-words text-base font-bold tracking-tight text-sky-800 tabular-nums dark:text-sky-300 sm:text-2xl">
               {formatBDT(data.totalReceivableRemainingMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
@@ -244,7 +244,7 @@ export function DashboardView({
                 <ReceiptText className="h-4 w-4" />
               </span>
             </div>
-            <div className="mt-2 text-lg font-bold tracking-tight text-amber-800 tabular-nums dark:text-amber-300 sm:text-2xl">
+            <div className="mt-2 break-words text-base font-bold tracking-tight text-amber-800 tabular-nums dark:text-amber-300 sm:text-2xl">
               {formatBDT(data.totalPayableRemainingMinor, useBengaliDigits)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
@@ -268,7 +268,7 @@ export function DashboardView({
             </div>
             <div
               className={cn(
-                "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
+                "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
                 data.netDuePositionMinor >= 0
                   ? "text-sky-700 dark:text-sky-400"
                   : "text-amber-700 dark:text-amber-400",

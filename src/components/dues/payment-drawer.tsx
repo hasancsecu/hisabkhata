@@ -119,7 +119,7 @@ export function PaymentDrawer({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 pt-4" noValidate>
+        <form onSubmit={handleSubmit} className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-4 sm:px-5" noValidate>
           <div className="space-y-1.5 scroll-mt-6">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="pay-amount">পরিশোধের পরিমাণ (টাকা ৳)</Label>

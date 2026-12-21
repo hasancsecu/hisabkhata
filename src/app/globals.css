@@ -86,12 +86,24 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
     line-height: 1.55;
     font-feature-settings: "tnum" 1;
+    overflow-x: clip;
+    max-width: 100%;
+    position: relative;
+  }
+
+  input[type="date"],
+  input[type="month"] {
+    min-width: 0;
+    max-width: 100%;
+    display: block;
   }
 }
 

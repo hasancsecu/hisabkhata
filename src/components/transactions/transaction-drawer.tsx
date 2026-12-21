@@ -195,7 +195,7 @@ export function TransactionDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 pt-2" noValidate>
+        <form onSubmit={handleSubmit} className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden px-4 pb-6 pt-2 sm:px-5" noValidate>
           {/* Income / Expense Toggle */}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-1">
             <button

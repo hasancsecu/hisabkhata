@@ -61,7 +61,7 @@ function ShellInner({
   const activeNav = NAV_ITEMS.find((n) => isActive(n.href)) ?? NAV_ITEMS[0];
 
   return (
-    <div className="flex min-h-dvh w-full bg-background">
+    <div className="flex min-h-dvh w-full max-w-full overflow-x-clip bg-background">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={cn(
@@ -165,7 +165,7 @@ function ShellInner({
       </aside>
 
       {/* Main Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* Sticky Top Header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-md dark:bg-[#0e1218]/90 sm:h-16 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -211,7 +211,7 @@ function ShellInner({
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 py-4 pb-28 sm:px-6 sm:py-6 md:pb-10">
+        <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto overflow-x-clip px-3.5 py-4 pb-28 sm:px-6 sm:py-6 md:pb-10">
           <InstallAppBanner />
           {children}
         </main>

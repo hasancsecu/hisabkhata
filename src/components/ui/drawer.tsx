@@ -51,13 +51,23 @@ function useVisualViewportStyle(): React.CSSProperties {
     const vv = window.visualViewport;
 
     const update = () => {
+      if (window.scrollX !== 0) {
+        window.scrollTo({ left: 0, top: window.scrollY });
+      }
       if (!vv) {
         setStyle({});
         return;
       }
+      // Keep the sheet strictly pinned within [0, innerWidth] so mobile Chrome
+      // never shifts or clips the drawer horizontally when opening the keyboard.
+      const clampedWidth = Math.min(window.innerWidth, Math.round(vv.width));
       setStyle({
-        top: `${Math.round(vv.offsetTop)}px`,
+        top: `${Math.max(0, Math.round(vv.offsetTop))}px`,
         height: `${Math.round(vv.height)}px`,
+        left: "0px",
+        right: "0px",
+        width: `${clampedWidth}px`,
+        maxWidth: "100%",
         bottom: "auto",
       });
     };
@@ -87,7 +97,7 @@ const DrawerContent = React.forwardRef<
       <DrawerOverlay />
       {/* Anchors sheet strictly inside the visible viewport above the mobile keyboard */}
       <div
-        className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center pt-3 sm:pt-6"
+        className="pointer-events-none fixed inset-0 z-50 flex w-full max-w-full items-end justify-center overflow-x-hidden pt-3 sm:pt-6"
         style={viewportStyle}
       >
         <DialogPrimitive.Content
@@ -97,7 +107,7 @@ const DrawerContent = React.forwardRef<
             else e.preventDefault();
           }}
           className={cn(
-            "pointer-events-auto relative flex max-h-full w-full flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl outline-none sm:max-w-lg",
+            "pointer-events-auto relative flex max-h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-card-foreground shadow-2xl outline-none sm:max-w-lg",
             className
           )}
           {...props}
@@ -118,7 +128,7 @@ const DrawerContent = React.forwardRef<
 
           {/* Native momentum-scrollable content area */}
           <div
-            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]"
             style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
           >
             {children}
@@ -131,12 +141,12 @@ const DrawerContent = React.forwardRef<
 DrawerContent.displayName = "DrawerContent";
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("grid gap-1 px-5 pt-3 pb-2 text-left", className)} {...props} />
+  <div className={cn("grid gap-1 px-4 pt-3 pb-2 text-left sm:px-5", className)} {...props} />
 );
 DrawerHeader.displayName = "DrawerHeader";
 
 const DrawerFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("mt-auto flex flex-col gap-2 px-5 pt-2 pb-4", className)} {...props} />
+  <div className={cn("mt-auto flex flex-col gap-2 px-4 pt-2 pb-4 sm:px-5", className)} {...props} />
 );
 DrawerFooter.displayName = "DrawerFooter";
 
