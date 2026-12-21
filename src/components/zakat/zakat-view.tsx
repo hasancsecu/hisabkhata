@@ -276,13 +276,13 @@ export function ZakatView({
             <CardTitle className="text-base">নিসাব মানদণ্ড</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-1">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border/70 bg-secondary/80 p-1 dark:bg-[#0d1016]">
               <button
                 type="button"
                 onClick={() => setNisabType("SILVER")}
-                className={`h-10 rounded-lg text-xs font-semibold transition-colors ${
+                className={`h-10 rounded-lg text-xs font-semibold transition-all ${
                   nisabType === "SILVER"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -291,9 +291,9 @@ export function ZakatView({
               <button
                 type="button"
                 onClick={() => setNisabType("GOLD")}
-                className={`h-10 rounded-lg text-xs font-semibold transition-colors ${
+                className={`h-10 rounded-lg text-xs font-semibold transition-all ${
                   nisabType === "GOLD"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

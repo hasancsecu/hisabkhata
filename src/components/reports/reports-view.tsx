@@ -186,7 +186,7 @@ export function ReportsView({
       <Card>
         <CardContent className="space-y-3 p-3.5 sm:p-4">
           {/* Segmented switcher: দিন / মাস / বছর */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-secondary p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border/70 bg-secondary/80 p-1 dark:bg-[#0d1016]">
             {(["day", "month", "year"] as const).map((mode) => (
               <button
                 key={mode}
@@ -195,7 +195,7 @@ export function ReportsView({
                 className={cn(
                   "min-h-[40px] rounded-lg text-sm font-semibold transition-all",
                   data.mode === mode
-                    ? "bg-card text-foreground shadow-xs"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
