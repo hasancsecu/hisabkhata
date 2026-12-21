@@ -158,7 +158,7 @@ export function GoalsView({
 
       {items.length === 0 ? (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
+          <CardContent className="p-8 sm:p-10 text-center text-sm text-muted-foreground">
             <Target className="mx-auto mb-2 h-8 w-8 opacity-40" />
             এখনো কোনো সঞ্চয় লক্ষ্যমাত্রা সেট করা হয়নি।
           </CardContent>

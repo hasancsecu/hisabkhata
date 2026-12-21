@@ -147,7 +147,7 @@ export function BudgetsView({
 
       {items.length === 0 ? (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
+          <CardContent className="p-8 sm:p-10 text-center text-sm text-muted-foreground">
             এই মাসে এখনো কোনো বাজেট সেট করা হয়নি। &ldquo;নতুন বাজেট&rdquo; বাটনে
             ক্লিক করে ব্যয়ের সীমা নির্ধারণ করুন।
           </CardContent>

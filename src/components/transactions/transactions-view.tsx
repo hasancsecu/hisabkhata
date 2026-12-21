@@ -312,7 +312,7 @@ export function TransactionsView({
       {/* Empty State */}
       {filteredItems.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+          <CardContent className="flex flex-col items-center justify-center p-6 py-12 sm:p-8 sm:py-12 text-center">
             <p className="text-sm font-medium text-muted-foreground">
               {hasFilters
                 ? "এই ফিল্টারে কোনো লেনদেন পাওয়া যায়নি।"

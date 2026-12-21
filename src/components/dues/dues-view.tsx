@@ -294,7 +294,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
       {/* Due Records List */}
       {filteredItems.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+          <CardContent className="flex flex-col items-center justify-center p-6 py-12 sm:p-8 sm:py-12 text-center">
             <HandCoins className="h-10 w-10 text-muted-foreground/50" />
             <p className="mt-3 text-sm text-muted-foreground">
               {tab === "RECEIVABLE"

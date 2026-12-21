@@ -137,7 +137,7 @@ export function RecurringView({
 
       {items.length === 0 ? (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
+          <CardContent className="p-8 sm:p-10 text-center text-sm text-muted-foreground">
             <Repeat className="mx-auto mb-2 h-8 w-8 opacity-40" />
             এখনো কোনো পুনরাবৃত্ত নিয়ম তৈরি করা হয়নি।
           </CardContent>
