@@ -1,4 +1,4 @@
-import type { DueDirection, DueStatus, InvestmentType, TransactionType } from "@prisma/client";
+import type { DueDirection, DueStatus, TransactionType } from "@prisma/client";
 import { prisma } from "./prisma";
 import { formatDigits } from "./currency";
 import {
@@ -646,7 +646,6 @@ export interface InvestmentItem {
   categoryColor: string | null;
   name: string;
   institution: string | null;
-  type: InvestmentType;
   amountMinor: number;
   investedAt: string;
   note: string;
@@ -666,7 +665,7 @@ export async function getInvestmentsList(userId: string) {
 
   let totalMinor = 0;
   let monthMinor = 0;
-  const byTypeMap = new Map<InvestmentType, number>();
+  const byCategoryMap = new Map<string, number>();
 
   for (const r of rows) {
     totalMinor += r.amountMinor;
@@ -676,13 +675,14 @@ export async function getInvestmentsList(userId: string) {
     ) {
       monthMinor += r.amountMinor;
     }
-    byTypeMap.set(r.type, (byTypeMap.get(r.type) ?? 0) + r.amountMinor);
+    const catName = r.category?.name ?? "ক্যাটাগরিবিহীন";
+    byCategoryMap.set(catName, (byCategoryMap.get(catName) ?? 0) + r.amountMinor);
   }
 
-  const byType = Array.from(byTypeMap.entries())
+  const byCategory = Array.from(byCategoryMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .map(([type, amountMinor]) => ({
-      type,
+    .map(([name, amountMinor]) => ({
+      name,
       amountMinor,
       percent: totalMinor > 0 ? Math.round((amountMinor / totalMinor) * 100) : 0,
     }));
@@ -695,7 +695,6 @@ export async function getInvestmentsList(userId: string) {
       categoryColor: r.category?.color ?? null,
       name: r.name,
       institution: r.institution,
-      type: r.type,
       amountMinor: r.amountMinor,
       investedAt: r.investedAt.toISOString(),
       note: r.note,
@@ -704,7 +703,7 @@ export async function getInvestmentsList(userId: string) {
       totalMinor,
       monthMinor,
       count: rows.length,
-      byType,
+      byCategory,
     },
   };
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import type { InvestmentType } from "@prisma/client";
 import { Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { createInvestmentCategoryAction } from "@/actions/investment-categories";
@@ -24,11 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  CATEGORY_FIXED_COLORS,
-  INVESTMENT_TYPE_LABELS,
-  INVESTMENT_TYPES,
-} from "@/lib/constants";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 
@@ -43,7 +38,6 @@ export interface EditableInvestment {
   categoryId: string | null;
   name: string;
   institution: string | null;
-  type: InvestmentType;
   amountMinor: number;
   investedAt: string;
   note: string;
@@ -53,7 +47,6 @@ interface InvestmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   investmentCategories: InvestmentCategoryOption[];
-  defaultType?: InvestmentType;
   editingInvestment?: EditableInvestment | null;
   onSuccess?: () => void;
 }
@@ -62,11 +55,9 @@ export function InvestmentDrawer({
   open,
   onOpenChange,
   investmentCategories,
-  defaultType = "BANK_DEPOSIT",
   editingInvestment,
   onSuccess,
 }: InvestmentDrawerProps) {
-  const [type, setType] = React.useState<InvestmentType>(defaultType);
   const [categoryId, setCategoryId] = React.useState<string>("NONE");
   const [name, setName] = React.useState("");
   const [institution, setInstitution] = React.useState("");
@@ -94,7 +85,6 @@ export function InvestmentDrawer({
     setNewCatName("");
     setNewCatError(null);
     if (editingInvestment) {
-      setType(editingInvestment.type);
       setCategoryId(editingInvestment.categoryId ?? "NONE");
       setName(editingInvestment.name);
       setInstitution(editingInvestment.institution ?? "");
@@ -102,7 +92,6 @@ export function InvestmentDrawer({
       setInvestedAt(toDhakaISODate(editingInvestment.investedAt));
       setNote(editingInvestment.note ?? "");
     } else {
-      setType(defaultType);
       setCategoryId("NONE");
       setName("");
       setInstitution("");
@@ -110,7 +99,7 @@ export function InvestmentDrawer({
       setInvestedAt(getTodayDhakaISO());
       setNote("");
     }
-  }, [open, editingInvestment, defaultType]);
+  }, [open, editingInvestment]);
 
   const handleCreateCategory = () => {
     const trimmed = newCatName.trim();
@@ -154,7 +143,6 @@ export function InvestmentDrawer({
       const res = await saveInvestmentAction({
         id: editingInvestment?.id,
         categoryId: categoryId === "NONE" ? null : categoryId,
-        type,
         name,
         institution: institution || null,
         amount,
@@ -189,42 +177,17 @@ export function InvestmentDrawer({
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 pt-2" noValidate>
-          <div className="space-y-1.5">
-            <Label htmlFor="inv-type">বিনিয়োগের ধরন</Label>
-            <Select value={type} onValueChange={(v) => setType(v as InvestmentType)}>
-              <SelectTrigger id="inv-type">
-                <SelectValue placeholder="ধরন নির্বাচন করুন" />
-              </SelectTrigger>
-              <SelectContent>
-                {INVESTMENT_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
-                      />
-                      <span>{INVESTMENT_TYPE_LABELS[t]}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {fieldErrors.type && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.type}</p>
-            )}
-          </div>
-
           {/* Investment Category + Inline Creator */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="inv-category">বিনিয়োগ ক্যাটাগরি (ঐচ্ছিক)</Label>
+              <Label htmlFor="inv-category">ক্যাটাগরি</Label>
               <button
                 type="button"
                 onClick={() => {
                   setShowNewCategory((prev) => !prev);
                   setNewCatError(null);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-300"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-500/10 dark:text-indigo-400"
               >
                 {showNewCategory ? (
                   <>
@@ -244,7 +207,7 @@ export function InvestmentDrawer({
               <div className="space-y-2.5 rounded-xl border border-border bg-secondary/50 p-3">
                 <div className="text-xs font-medium text-muted-foreground">
                   নতুন{" "}
-                  <strong className="text-violet-700 dark:text-violet-300">
+                  <strong className="text-indigo-600 dark:text-indigo-400">
                     বিনিয়োগের
                   </strong>{" "}
                   ক্যাটাগরি যোগ করুন
@@ -270,7 +233,7 @@ export function InvestmentDrawer({
                     size="sm"
                     onClick={handleCreateCategory}
                     disabled={isCreatingCat}
-                    className="h-10 shrink-0 bg-violet-600 px-3 text-white hover:bg-violet-700"
+                    className="h-10 shrink-0 bg-indigo-600 px-3 text-white hover:bg-indigo-700"
                   >
                     {isCreatingCat ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -389,7 +352,7 @@ export function InvestmentDrawer({
           <Button
             type="submit"
             size="lg"
-            className="w-full bg-violet-600 text-white hover:bg-violet-700"
+            className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
             disabled={isPending}
           >
             {isPending ? (

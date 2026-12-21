@@ -160,10 +160,6 @@ export const investmentCategorySchema = z.object({
 export const investmentSchema = z.object({
   id: z.string().optional(),
   categoryId: z.string().optional().nullable(),
-  type: z.enum(
-    ["BANK_DEPOSIT", "MUTUAL_FUND", "SANCHAYPATRA", "STOCK", "GOLD", "OTHER"],
-    { errorMap: () => ({ message: "বিনিয়োগের ধরন নির্বাচন করুন" }) }
-  ),
   name: z
     .string()
     .trim()

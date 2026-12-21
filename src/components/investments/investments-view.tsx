@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import type { InvestmentType } from "@prisma/client";
 import {
   Building2,
   ChartNoAxesCombined,
@@ -15,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { deleteInvestmentAction } from "@/actions/investments";
 import { useQuickAdd } from "@/components/layout/quick-add-context";
+import type { InvestmentCategoryOption } from "@/components/investments/investment-drawer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,12 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
-import {
-  CATEGORY_FIXED_COLORS,
-  INVESTMENT_TYPE_LABELS,
-  INVESTMENT_TYPE_SHORT_LABELS,
-  INVESTMENT_TYPES,
-} from "@/lib/constants";
+import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import type { InvestmentItem } from "@/lib/data";
 import { formatBDT, formatDigits } from "@/lib/currency";
 import { formatDhakaDate, getCurrentMonthDhakaISO } from "@/lib/timezone";
@@ -43,12 +38,13 @@ import { cn } from "@/lib/utils";
 
 interface InvestmentsViewProps {
   items: InvestmentItem[];
+  categories: InvestmentCategoryOption[];
   summary: {
     totalMinor: number;
     monthMinor: number;
     count: number;
-    byType: Array<{
-      type: InvestmentType;
+    byCategory: Array<{
+      name: string;
       amountMinor: number;
       percent: number;
     }>;
@@ -58,12 +54,13 @@ interface InvestmentsViewProps {
 
 export function InvestmentsView({
   items,
+  categories,
   summary,
   useBengaliDigits,
 }: InvestmentsViewProps) {
   const { openInvestmentDrawer } = useQuickAdd();
 
-  const [typeFilter, setTypeFilter] = React.useState<"ALL" | InvestmentType>("ALL");
+  const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
   const [monthFilter, setMonthFilter] = React.useState("");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [page, setPage] = React.useState(1);
@@ -75,7 +72,7 @@ export function InvestmentsView({
   const filteredItems = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
-      if (typeFilter !== "ALL" && item.type !== typeFilter) return false;
+      if (categoryFilter !== "ALL" && item.categoryId !== categoryFilter) return false;
       if (monthFilter) {
         const d = new Date(item.investedAt);
         const dhakaYm = new Intl.DateTimeFormat("en-CA", {
@@ -96,7 +93,7 @@ export function InvestmentsView({
       }
       return true;
     });
-  }, [items, typeFilter, monthFilter, searchQuery]);
+  }, [items, categoryFilter, monthFilter, searchQuery]);
 
   const filteredTotalMinor = React.useMemo(
     () => filteredItems.reduce((sum, item) => sum + item.amountMinor, 0),
@@ -105,7 +102,7 @@ export function InvestmentsView({
 
   React.useEffect(() => {
     setPage(1);
-  }, [typeFilter, monthFilter, searchQuery, pageSize]);
+  }, [categoryFilter, monthFilter, searchQuery, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -120,7 +117,7 @@ export function InvestmentsView({
   };
 
   const hasFilters =
-    typeFilter !== "ALL" || Boolean(monthFilter) || searchQuery.trim().length > 0;
+    categoryFilter !== "ALL" || Boolean(monthFilter) || searchQuery.trim().length > 0;
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
@@ -142,12 +139,12 @@ export function InvestmentsView({
         <div>
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">সঞ্চয় ও বিনিয়োগ</h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            ব্যাংক ডিপোজিট, ডিপিএস, মিউচুয়াল ফান্ড ও সঞ্চয়পত্র — আয়-ব্যয় বহির্ভূত আলাদা খাত
+            ব্যাংক ডিপোজিট, ডিপিএস, মিউচুয়াল ফান্ড ও সঞ্চয়পত্র — ব্যয় বহির্ভূত বিনিয়োগ খাত
           </p>
         </div>
         <Button
           onClick={() => openInvestmentDrawer()}
-          className="bg-violet-600 text-white hover:bg-violet-700"
+          className="bg-indigo-600 text-white hover:bg-indigo-700"
         >
           <Plus className="h-4 w-4" />
           <span>নতুন বিনিয়োগ</span>
@@ -156,12 +153,12 @@ export function InvestmentsView({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-violet-200/70 bg-violet-50/40 dark:border-violet-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-violet-500/[0.08] dark:to-card">
+        <Card className="border-indigo-200/70 bg-indigo-50/40 dark:border-indigo-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-indigo-500/[0.08] dark:to-card">
           <CardContent className="p-3 sm:p-4">
-            <div className="text-[11px] text-violet-800 dark:text-violet-300 sm:text-xs">
+            <div className="text-[11px] text-indigo-800 dark:text-indigo-300 sm:text-xs">
               মোট বিনিয়োগ
             </div>
-            <div className="mt-0.5 text-sm font-bold tabular-nums text-violet-800 dark:text-violet-300 sm:text-lg">
+            <div className="mt-0.5 text-sm font-bold tabular-nums text-indigo-800 dark:text-indigo-300 sm:text-lg">
               {formatBDT(summary.totalMinor, useBengaliDigits)}
             </div>
           </CardContent>
@@ -188,23 +185,23 @@ export function InvestmentsView({
         </Card>
       </div>
 
-      {/* Type-wise Breakdown */}
-      {summary.byType.length > 0 && (
+      {/* Category-wise Breakdown */}
+      {summary.byCategory.length > 0 && (
         <Card>
           <CardHeader className="pb-2.5">
-            <CardTitle>খাতভিত্তিক বণ্টন</CardTitle>
+            <CardTitle>ক্যাটাগরিভিত্তিক বণ্টন</CardTitle>
             <CardDescription>আপনার মোট সঞ্চয় ও বিনিয়োগের বিভাজন</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {summary.byType.map((entry) => (
-              <div key={entry.type} className="space-y-1">
+            {summary.byCategory.map((entry) => (
+              <div key={entry.name} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex items-center gap-2 font-medium">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                     />
-                    {INVESTMENT_TYPE_LABELS[entry.type]}
+                    {entry.name}
                   </span>
                   <span className="font-semibold tabular-nums">
                     {formatBDT(entry.amountMinor, useBengaliDigits)}{" "}
@@ -234,36 +231,36 @@ export function InvestmentsView({
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
               type="button"
-              onClick={() => setTypeFilter("ALL")}
+              onClick={() => setCategoryFilter("ALL")}
               className={cn(
                 "min-h-[38px] shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors",
-                typeFilter === "ALL"
-                  ? "border-violet-600 bg-violet-600 text-white"
+                categoryFilter === "ALL"
+                  ? "border-indigo-600 bg-indigo-600 text-white"
                   : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
               )}
             >
               সব
             </button>
-            {INVESTMENT_TYPES.map((t) => (
+            {categories.map((cat) => (
               <button
-                key={t}
+                key={cat.id}
                 type="button"
-                onClick={() => setTypeFilter(t)}
+                onClick={() => setCategoryFilter(cat.id)}
                 className={cn(
                   "min-h-[38px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                  typeFilter === t
-                    ? "border-violet-600 bg-violet-600 text-white"
+                  categoryFilter === cat.id
+                    ? "border-indigo-600 bg-indigo-600 text-white"
                     : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                {INVESTMENT_TYPE_SHORT_LABELS[t]}
+                {cat.name}
               </button>
             ))}
             {hasFilters && (
               <button
                 type="button"
                 onClick={() => {
-                  setTypeFilter("ALL");
+                  setCategoryFilter("ALL");
                   setMonthFilter("");
                   setSearchQuery("");
                 }}
@@ -279,7 +276,7 @@ export function InvestmentsView({
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="শিরোনাম, ব্যাংক বা নোট দিয়ে খুঁজুন..."
+                placeholder="শিরোনাম, ক্যাটাগরি, ব্যাংক বা নোট..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -312,7 +309,7 @@ export function InvestmentsView({
             </p>
             <Button
               onClick={() => openInvestmentDrawer()}
-              className="mt-4 bg-violet-600 text-white hover:bg-violet-700"
+              className="mt-4 bg-indigo-600 text-white hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" />
               <span>প্রথম বিনিয়োগ যোগ করুন</span>
@@ -323,73 +320,70 @@ export function InvestmentsView({
         <div ref={listTopRef} className="scroll-mt-20 space-y-3">
           {/* Mobile Scannable Cards */}
           <div className="space-y-2.5 sm:hidden">
-            {paginatedItems.map((inv) => {
-              return (
-                <Card key={inv.id}>
-                  <CardContent className="p-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span
-                          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
-                          style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
-                        >
-                          <Landmark className="h-5 w-5" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold">{inv.name}</div>
-                          {inv.institution && (
-                            <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                              <Building2 className="h-3 w-3 shrink-0" />
-                              <span>{inv.institution}</span>
-                            </div>
-                          )}
-                          <div className="text-xs text-muted-foreground">
-                            {inv.categoryName ? `${inv.categoryName} · ` : ""}
-                            {formatDhakaDate(inv.investedAt, useBengaliDigits)}
+            {paginatedItems.map((inv) => (
+              <Card key={inv.id}>
+                <CardContent className="p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                        style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
+                      >
+                        <Landmark className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold">{inv.name}</div>
+                        {inv.institution && (
+                          <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            <Building2 className="h-3 w-3 shrink-0" />
+                            <span>{inv.institution}</span>
                           </div>
-                          {inv.note && (
-                            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                              {inv.note}
-                            </p>
-                          )}
+                        )}
+                        <div className="text-xs text-muted-foreground">
+                          {formatDhakaDate(inv.investedAt, useBengaliDigits)}
                         </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="text-base font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                          {formatBDT(inv.amountMinor, useBengaliDigits)}
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className="mt-1 border-violet-300/70 text-[10px] text-violet-700 dark:border-violet-500/30 dark:text-violet-300"
-                        >
-                          {INVESTMENT_TYPE_SHORT_LABELS[inv.type]}
-                        </Badge>
+                        {inv.note && (
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                            {inv.note}
+                          </p>
+                        )}
                       </div>
                     </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-base font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
+                        {formatBDT(inv.amountMinor, useBengaliDigits)}
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className="mt-1 border-indigo-300/70 text-[10px] text-indigo-700 dark:border-indigo-500/30 dark:text-indigo-300"
+                      >
+                        {inv.categoryName ?? "ক্যাটাগরিবিহীন"}
+                      </Badge>
+                    </div>
+                  </div>
 
-                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-border/60 pt-2.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openInvestmentDrawer({ investment: inv })}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>সম্পাদনা</span>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                        onClick={() => setDeleteTarget(inv)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>মুছুন</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  <div className="mt-3 flex items-center justify-end gap-2 border-t border-border/60 pt-2.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openInvestmentDrawer({ investment: inv })}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>সম্পাদনা</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                      onClick={() => setDeleteTarget(inv)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>মুছুন</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
           {/* Desktop Data Table */}
@@ -399,7 +393,7 @@ export function InvestmentsView({
                 <thead className="border-b border-border bg-secondary/50 text-xs font-semibold text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 text-left">তারিখ</th>
-                    <th className="px-4 py-3 text-left">ধরন</th>
+                    <th className="px-4 py-3 text-left">ক্যাটাগরি</th>
                     <th className="px-4 py-3 text-left">শিরোনাম</th>
                     <th className="px-4 py-3 text-left">প্রতিষ্ঠান</th>
                     <th className="px-4 py-3 text-left">নোট</th>
@@ -419,7 +413,7 @@ export function InvestmentsView({
                             className="h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: CATEGORY_FIXED_COLORS.INVESTMENT }}
                           />
-                          {inv.categoryName ?? INVESTMENT_TYPE_SHORT_LABELS[inv.type]}
+                          {inv.categoryName ?? "ক্যাটাগরিবিহীন"}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-medium">{inv.name}</td>
@@ -429,7 +423,7 @@ export function InvestmentsView({
                       <td className="max-w-[200px] truncate px-4 py-3 text-muted-foreground">
                         {inv.note || "—"}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-violet-700 dark:text-violet-300">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
                         {formatBDT(inv.amountMinor, useBengaliDigits)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">

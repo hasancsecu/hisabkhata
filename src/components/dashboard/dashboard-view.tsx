@@ -130,7 +130,7 @@ export function DashboardView({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => openInvestmentDrawer({ type: "BANK_DEPOSIT" })}
+            onClick={() => openInvestmentDrawer()}
             className="col-span-2 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-500/35 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20 sm:col-span-1"
           >
             <ChartNoAxesCombined className="h-4 w-4" />
@@ -314,7 +314,7 @@ export function DashboardView({
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              onClick={() => openInvestmentDrawer({ type: "BANK_DEPOSIT" })}
+              onClick={() => openInvestmentDrawer()}
               className="flex-1 bg-violet-600 text-white hover:bg-violet-700 sm:flex-none"
             >
               <Plus className="h-4 w-4" />

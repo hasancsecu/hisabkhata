@@ -1,4 +1,4 @@
-import type { DueDirection, DueStatus, InvestmentType, TransactionType } from "@prisma/client";
+import type { DueDirection, DueStatus, TransactionType } from "@prisma/client";
 
 export const APP_NAME = "হিসাবখাতা";
 export const APP_TAGLINE = "ব্যক্তিগত আয়-ব্যয় ও বাকি/দেনা হিসাব";
@@ -81,42 +81,6 @@ export const REPORT_MODE_LABELS = {
   month: "মাস",
   year: "বছর",
 } as const;
-
-export const INVESTMENT_TYPE_LABELS: Record<InvestmentType, string> = {
-  BANK_DEPOSIT: "ব্যাংক ডিপোজিট / ডিপিএস / এফডিআর",
-  MUTUAL_FUND: "মিউচুয়াল ফান্ড",
-  SANCHAYPATRA: "সঞ্চয়পত্র",
-  STOCK: "শেয়ার বাজার",
-  GOLD: "স্বর্ণ ও মূল্যবান সম্পদ",
-  OTHER: "অন্যান্য বিনিয়োগ",
-};
-
-export const INVESTMENT_TYPE_SHORT_LABELS: Record<InvestmentType, string> = {
-  BANK_DEPOSIT: "ব্যাংক / ডিপিএস",
-  MUTUAL_FUND: "মিউচুয়াল ফান্ড",
-  SANCHAYPATRA: "সঞ্চয়পত্র",
-  STOCK: "শেয়ার",
-  GOLD: "স্বর্ণ",
-  OTHER: "অন্যান্য",
-};
-
-export const INVESTMENT_TYPE_COLORS: Record<InvestmentType, string> = {
-  BANK_DEPOSIT: CATEGORY_FIXED_COLORS.INVESTMENT,
-  MUTUAL_FUND: CATEGORY_FIXED_COLORS.INVESTMENT,
-  SANCHAYPATRA: CATEGORY_FIXED_COLORS.INVESTMENT,
-  STOCK: CATEGORY_FIXED_COLORS.INVESTMENT,
-  GOLD: CATEGORY_FIXED_COLORS.INVESTMENT,
-  OTHER: CATEGORY_FIXED_COLORS.INVESTMENT,
-};
-
-export const INVESTMENT_TYPES: InvestmentType[] = [
-  "BANK_DEPOSIT",
-  "MUTUAL_FUND",
-  "SANCHAYPATRA",
-  "STOCK",
-  "GOLD",
-  "OTHER",
-];
 
 export interface DefaultInvestmentCategorySeed {
   name: string;

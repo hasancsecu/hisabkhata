@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { InvestmentType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { parseDhakaDateInput } from "@/lib/timezone";
@@ -10,7 +9,6 @@ import { extractFieldErrors, investmentSchema, type ActionResult } from "@/lib/v
 export interface InvestmentInput {
   id?: string;
   categoryId?: string | null;
-  type: InvestmentType;
   name: string;
   institution?: string | null;
   amount: string;
@@ -64,7 +62,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
         where: { id: existing.id },
         data: {
           categoryId,
-          type: parsed.data.type,
           name: parsed.data.name,
           institution,
           amountMinor: parsed.data.amount,
@@ -81,7 +78,6 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
       data: {
         userId: user.id,
         categoryId,
-        type: parsed.data.type,
         name: parsed.data.name,
         institution,
         amountMinor: parsed.data.amount,

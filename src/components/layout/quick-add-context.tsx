@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { DueDirection, InvestmentType, TransactionType } from "@prisma/client";
+import type { DueDirection, TransactionType } from "@prisma/client";
 import type {
   CategoryOption,
   EditableDueRecord,
@@ -43,7 +43,6 @@ interface QuickAddContextValue {
   }) => void;
   openPaymentDrawer: (due: PaymentTargetDue) => void;
   openInvestmentDrawer: (opts?: {
-    type?: InvestmentType;
     investment?: EditableInvestment | null;
   }) => void;
 }
@@ -83,7 +82,6 @@ export function QuickAddProvider({
   const [payTarget, setPayTarget] = React.useState<PaymentTargetDue | null>(null);
 
   const [invOpen, setInvOpen] = React.useState(false);
-  const [invDefaultType, setInvDefaultType] = React.useState<InvestmentType>("BANK_DEPOSIT");
   const [editingInv, setEditingInv] = React.useState<EditableInvestment | null>(null);
 
   const openChooser = React.useCallback(() => setChooserOpen(true), []);
@@ -114,10 +112,9 @@ export function QuickAddProvider({
   }, []);
 
   const openInvestmentDrawer = React.useCallback(
-    (opts?: { type?: InvestmentType; investment?: EditableInvestment | null }) => {
+    (opts?: { investment?: EditableInvestment | null }) => {
       setChooserOpen(false);
       setEditingInv(opts?.investment ?? null);
-      setInvDefaultType(opts?.investment?.type ?? opts?.type ?? "BANK_DEPOSIT");
       setInvOpen(true);
     },
     []
@@ -222,7 +219,7 @@ export function QuickAddProvider({
 
             <button
               type="button"
-              onClick={() => openInvestmentDrawer({ type: "BANK_DEPOSIT" })}
+              onClick={() => openInvestmentDrawer()}
               className="group flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border border-border bg-background px-4 py-3 text-left transition-all hover:border-violet-500/40 hover:bg-violet-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-violet-500/45 dark:hover:bg-[#1f1a2a]"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 ring-1 ring-violet-500/20 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-400/20">
@@ -269,7 +266,6 @@ export function QuickAddProvider({
         open={invOpen}
         onOpenChange={setInvOpen}
         investmentCategories={investmentCategories}
-        defaultType={invDefaultType}
         editingInvestment={editingInv}
       />
     </QuickAddContext.Provider>

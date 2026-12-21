@@ -23,15 +23,6 @@ enum DueStatus {
   SETTLED
 }
 
-enum InvestmentType {
-  BANK_DEPOSIT
-  MUTUAL_FUND
-  SANCHAYPATRA
-  STOCK
-  GOLD
-  OTHER
-}
-
 model User {
   id               String        @id @default(cuid())
   email            String        @unique
@@ -142,7 +133,6 @@ model Investment {
   categoryId  String?
   name        String
   institution String?
-  type        InvestmentType      @default(BANK_DEPOSIT)
   amountMinor Int
   investedAt  DateTime
   note        String              @default("")
@@ -153,6 +143,5 @@ model Investment {
   category    InvestmentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([userId, investedAt])
-  @@index([userId, type])
   @@index([userId, categoryId])
 }
