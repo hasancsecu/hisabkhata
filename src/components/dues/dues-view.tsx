@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   HandCoins,
-  Mail,
   MessageCircle,
   MessageSquare,
   Pencil,
@@ -21,7 +20,6 @@ import { toast } from "sonner";
 import {
   deleteDuePaymentAction,
   deleteDueRecordAction,
-  sendDueRemindersEmailAction,
 } from "@/actions/dues";
 import { useQuickAdd } from "@/components/layout/quick-add-context";
 import {
@@ -93,15 +91,6 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
     payment: DuePaymentItem;
   } | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
-  const [isEmailing, startEmail] = React.useTransition();
-
-  const handleSendAllReminders = () => {
-    startEmail(async () => {
-      const res = await sendDueRemindersEmailAction();
-      if (!res.ok) toast.error(res.error);
-      else toast.success(res.message ?? "ইমেইল রিমাইন্ডার পাঠানো হয়েছে");
-    });
-  };
 
   const buildReminderText = (due: DueRecordItem) => {
     const amountText = formatBDT(due.remainingMinor, useBengaliDigits);
@@ -190,20 +179,10 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
             পাওনা-দেনা ও কিস্তিতে পরিশোধের সম্পূর্ণ হিসাব
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={handleSendAllReminders}
-            disabled={isEmailing}
-          >
-            <Mail className="h-4 w-4" />
-            <span>{isEmailing ? "পাঠানো হচ্ছে..." : "ইমেইল রিমাইন্ডার"}</span>
-          </Button>
-          <Button onClick={() => openDueDrawer({ direction: tab })}>
-            <Plus className="h-4 w-4" />
-            <span>{tab === "RECEIVABLE" ? "নতুন পাওনা" : "নতুন দেনা"}</span>
-          </Button>
-        </div>
+        <Button onClick={() => openDueDrawer({ direction: tab })}>
+          <Plus className="h-4 w-4" />
+          <span>{tab === "RECEIVABLE" ? "নতুন পাওনা" : "নতুন দেনা"}</span>
+        </Button>
       </div>
 
       {/* Summary Banner */}

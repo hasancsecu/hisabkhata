@@ -9,13 +9,11 @@ import {
   Plus,
   Search,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteTransactionAction } from "@/actions/transactions";
 import { useQuickAdd } from "@/components/layout/quick-add-context";
-import { CsvImportDrawer } from "@/components/transactions/csv-import-drawer";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
 import {
   AlertDialog,
@@ -75,7 +73,6 @@ export function TransactionsView({
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
   const [deleteTarget, setDeleteTarget] = React.useState<TransactionItem | null>(null);
-  const [importOpen, setImportOpen] = React.useState(false);
   const [isDeleting, startDelete] = React.useTransition();
   const listTopRef = React.useRef<HTMLDivElement>(null);
 
@@ -159,15 +156,7 @@ export function TransactionsView({
             মোট {formatDigits(filteredItems.length, useBengaliDigits)}টি এন্ট্রি প্রদর্শিত হচ্ছে
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setImportOpen(true)}
-          >
-            <Upload className="h-4 w-4" />
-            <span>CSV ইম্পোর্ট</span>
-          </Button>
+        <div className="flex items-center gap-2">
           <Button
             size="sm"
             onClick={() => openTransactionDrawer({ type: "INCOME" })}
@@ -557,11 +546,6 @@ export function TransactionsView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <CsvImportDrawer
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        useBengaliDigits={useBengaliDigits}
-      />
     </div>
   );
 }
