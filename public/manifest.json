@@ -48,6 +48,13 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
+      "name": "বিনিয়োগ ও সঞ্চয়",
+      "short_name": "বিনিয়োগ",
+      "description": "ব্যাংক ডিপোজিট ও মিউচুয়াল ফান্ড হিসাব",
+      "url": "/investments",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "রিপোর্ট",
       "short_name": "রিপোর্ট",
       "description": "দিন, মাস ও বছরভিত্তিক রিপোর্ট",

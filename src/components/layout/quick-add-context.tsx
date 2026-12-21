@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { DueDirection, TransactionType } from "@prisma/client";
+import type { DueDirection, InvestmentType, TransactionType } from "@prisma/client";
 import type {
   CategoryOption,
   EditableDueRecord,
@@ -11,13 +11,24 @@ import { TransactionDrawer } from "@/components/transactions/transaction-drawer"
 import { DueDrawer } from "@/components/dues/due-drawer";
 import { PaymentDrawer, type PaymentTargetDue } from "@/components/dues/payment-drawer";
 import {
+  InvestmentDrawer,
+  type EditableInvestment,
+} from "@/components/investments/investment-drawer";
+import {
   Drawer,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { ArrowDownLeft, ArrowUpRight, HandCoins, ReceiptText } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  HandCoins,
+  PiggyBank,
+  ReceiptText,
+} from "lucide-react";
 
 interface QuickAddContextValue {
   openChooser: () => void;
@@ -30,6 +41,10 @@ interface QuickAddContextValue {
     due?: EditableDueRecord | null;
   }) => void;
   openPaymentDrawer: (due: PaymentTargetDue) => void;
+  openInvestmentDrawer: (opts?: {
+    type?: InvestmentType;
+    investment?: EditableInvestment | null;
+  }) => void;
 }
 
 const QuickAddContext = React.createContext<QuickAddContextValue | null>(null);
@@ -64,6 +79,10 @@ export function QuickAddProvider({
   const [payOpen, setPayOpen] = React.useState(false);
   const [payTarget, setPayTarget] = React.useState<PaymentTargetDue | null>(null);
 
+  const [invOpen, setInvOpen] = React.useState(false);
+  const [invDefaultType, setInvDefaultType] = React.useState<InvestmentType>("BANK_DEPOSIT");
+  const [editingInv, setEditingInv] = React.useState<EditableInvestment | null>(null);
+
   const openChooser = React.useCallback(() => setChooserOpen(true), []);
 
   const openTransactionDrawer = React.useCallback(
@@ -91,9 +110,25 @@ export function QuickAddProvider({
     setPayOpen(true);
   }, []);
 
+  const openInvestmentDrawer = React.useCallback(
+    (opts?: { type?: InvestmentType; investment?: EditableInvestment | null }) => {
+      setChooserOpen(false);
+      setEditingInv(opts?.investment ?? null);
+      setInvDefaultType(opts?.investment?.type ?? opts?.type ?? "BANK_DEPOSIT");
+      setInvOpen(true);
+    },
+    []
+  );
+
   const value = React.useMemo(
-    () => ({ openChooser, openTransactionDrawer, openDueDrawer, openPaymentDrawer }),
-    [openChooser, openTransactionDrawer, openDueDrawer, openPaymentDrawer]
+    () => ({
+      openChooser,
+      openTransactionDrawer,
+      openDueDrawer,
+      openPaymentDrawer,
+      openInvestmentDrawer,
+    }),
+    [openChooser, openTransactionDrawer, openDueDrawer, openPaymentDrawer, openInvestmentDrawer]
   );
 
   return (
@@ -107,77 +142,98 @@ export function QuickAddProvider({
             <DrawerTitle>নতুন এন্ট্রি যোগ করুন</DrawerTitle>
             <DrawerDescription>আপনি কোন ধরনের হিসাব যুক্ত করতে চান?</DrawerDescription>
           </DrawerHeader>
-          <div className="grid grid-cols-2 gap-3 px-5 pb-6 pt-2">
-            <button
-              type="button"
-              onClick={() => openTransactionDrawer({ type: "INCOME" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-emerald-500/30 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:to-[#12161d]"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                <ArrowDownLeft className="h-5 w-5" />
-              </span>
-              <div>
-                <div className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                  আয় যোগ করুন
+          <div className="space-y-2.5 px-5 pb-6 pt-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => openTransactionDrawer({ type: "INCOME" })}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-border bg-background p-4 text-left transition-all hover:border-emerald-500/40 hover:bg-emerald-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-emerald-500/45 dark:hover:bg-[#1a2422]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-400 dark:ring-emerald-400/20">
+                  <ArrowDownLeft className="h-5 w-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-foreground">
+                    আয় যোগ করুন
+                  </div>
+                  <div className="text-[11px] leading-snug text-muted-foreground">
+                    বেতন, ব্যবসা, বোনাস
+                  </div>
                 </div>
-                <div className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
-                  বেতন, ব্যবসা, বোনাস
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openTransactionDrawer({ type: "EXPENSE" })}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-border bg-background p-4 text-left transition-all hover:border-rose-500/40 hover:bg-rose-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-rose-500/45 dark:hover:bg-[#241a20]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 ring-1 ring-rose-500/20 dark:bg-rose-500/15 dark:text-rose-400 dark:ring-rose-400/20">
+                  <ArrowUpRight className="h-5 w-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-foreground">
+                    ব্যয় যোগ করুন
+                  </div>
+                  <div className="text-[11px] leading-snug text-muted-foreground">
+                    বাজার, ভাড়া, বিল
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openDueDrawer({ direction: "RECEIVABLE" })}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-border bg-background p-4 text-left transition-all hover:border-sky-500/40 hover:bg-sky-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-sky-500/45 dark:hover:bg-[#17212a]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 ring-1 ring-sky-500/20 dark:bg-sky-500/15 dark:text-sky-400 dark:ring-sky-400/20">
+                  <HandCoins className="h-5 w-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-foreground">
+                    আমি পাব (পাওনা)
+                  </div>
+                  <div className="text-[11px] leading-snug text-muted-foreground">
+                    কারও কাছে পাওনা টাকা
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openDueDrawer({ direction: "PAYABLE" })}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-border bg-background p-4 text-left transition-all hover:border-amber-500/40 hover:bg-amber-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-amber-500/45 dark:hover:bg-[#242017]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 ring-1 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-400/20">
+                  <ReceiptText className="h-5 w-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-foreground">
+                    আমি দেব (দেনা)
+                  </div>
+                  <div className="text-[11px] leading-snug text-muted-foreground">
+                    কাউকে দেওয়ার বাকি
+                  </div>
+                </div>
+              </button>
+            </div>
 
             <button
               type="button"
-              onClick={() => openTransactionDrawer({ type: "EXPENSE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-rose-500/30 dark:bg-gradient-to-br dark:from-rose-500/15 dark:to-[#12161d]"
+              onClick={() => openInvestmentDrawer({ type: "BANK_DEPOSIT" })}
+              className="group flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border border-border bg-background px-4 py-3 text-left transition-all hover:border-violet-500/40 hover:bg-violet-50/50 active:scale-[0.98] dark:bg-[#171c25] dark:border-[#262f3e] dark:hover:border-violet-500/45 dark:hover:bg-[#1f1a2a]"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
-                <ArrowUpRight className="h-5 w-5" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 ring-1 ring-violet-500/20 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-400/20">
+                <PiggyBank className="h-5 w-5" />
               </span>
-              <div>
-                <div className="text-sm font-bold text-rose-900 dark:text-rose-200">
-                  ব্যয় যোগ করুন
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-sm font-semibold text-foreground">
+                  সঞ্চয় ও বিনিয়োগ যোগ করুন
                 </div>
-                <div className="text-[11px] text-rose-700/80 dark:text-rose-300/80">
-                  বাজার, ভাড়া, বিল
+                <div className="truncate text-[11px] text-muted-foreground">
+                  ব্যাংক ডিপিএস, এফডিআর, মিউচুয়াল ফান্ড, সঞ্চয়পত্র
                 </div>
               </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openDueDrawer({ direction: "RECEIVABLE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-sky-200 bg-sky-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-sky-500/30 dark:bg-gradient-to-br dark:from-sky-500/15 dark:to-[#12161d]"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white">
-                <HandCoins className="h-5 w-5" />
-              </span>
-              <div>
-                <div className="text-sm font-bold text-sky-900 dark:text-sky-200">
-                  আমি পাব (পাওনা)
-                </div>
-                <div className="text-[11px] text-sky-700/80 dark:text-sky-300/80">
-                  কারও কাছে পাওনা টাকা
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openDueDrawer({ direction: "PAYABLE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-amber-500/30 dark:bg-gradient-to-br dark:from-amber-500/15 dark:to-[#12161d]"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 text-white">
-                <ReceiptText className="h-5 w-5" />
-              </span>
-              <div>
-                <div className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                  আমি দেব (দেনা)
-                </div>
-                <div className="text-[11px] text-amber-700/80 dark:text-amber-300/80">
-                  কাউকে দেওয়ার বাকি
-                </div>
-              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         </DrawerContent>
@@ -204,6 +260,13 @@ export function QuickAddProvider({
         onOpenChange={setPayOpen}
         due={payTarget}
         useBengaliDigits={useBengaliDigits}
+      />
+
+      <InvestmentDrawer
+        open={invOpen}
+        onOpenChange={setInvOpen}
+        defaultType={invDefaultType}
+        editingInvestment={editingInv}
       />
     </QuickAddContext.Provider>
   );

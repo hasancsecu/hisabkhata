@@ -145,6 +145,32 @@ export const settingsSchema = z.object({
   useBengaliDigits: z.boolean(),
 });
 
+export const investmentSchema = z.object({
+  id: z.string().optional(),
+  type: z.enum(
+    ["BANK_DEPOSIT", "MUTUAL_FUND", "SANCHAYPATRA", "STOCK", "GOLD", "OTHER"],
+    { errorMap: () => ({ message: "বিনিয়োগের ধরন নির্বাচন করুন" }) }
+  ),
+  name: z
+    .string()
+    .trim()
+    .min(1, "বিনিয়োগ বা সঞ্চয়ের নাম লিখুন")
+    .max(100, "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে"),
+  institution: z
+    .string()
+    .trim()
+    .max(100, "প্রতিষ্ঠানের নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে")
+    .optional()
+    .nullable(),
+  amount: amountMinorField,
+  investedAt: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন")
+    .refine(isNotFutureDhakaDate, "ভবিষ্যতের তারিখ নির্বাচন করা যাবে না"),
+  note: z.string().trim().max(300, "নোট সর্বোচ্চ ৩০০ অক্ষরের হতে পারে").optional().default(""),
+});
+
 export type ActionResult<T = undefined> =
   | { ok: true; message?: string; data?: T }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };

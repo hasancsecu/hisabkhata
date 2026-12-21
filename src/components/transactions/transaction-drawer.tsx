@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import type { DueDirection, TransactionType } from "@prisma/client";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
+import { createCategoryAction } from "@/actions/categories";
 import { saveTransactionAction } from "@/actions/transactions";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { CATEGORY_COLOR_PALETTE } from "@/lib/constants";
 import { minorToInputString } from "@/lib/currency";
 import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
@@ -68,9 +70,26 @@ export function TransactionDrawer({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [isPending, startTransition] = React.useTransition();
 
+  const [localCategories, setLocalCategories] = React.useState<CategoryOption[]>(categories);
+  const [showNewCategory, setShowNewCategory] = React.useState(false);
+  const [newCatName, setNewCatName] = React.useState("");
+  const [newCatColor, setNewCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
+  const [newCatError, setNewCatError] = React.useState<string | null>(null);
+  const [isCreatingCat, startCreateCat] = React.useTransition();
+
+  React.useEffect(() => {
+    setLocalCategories(categories);
+  }, [categories]);
+
   React.useEffect(() => {
     if (!open) return;
     setFieldErrors({});
+    setShowNewCategory(false);
+    setNewCatName("");
+    setNewCatError(null);
+    setNewCatColor(
+      (editingTransaction?.type ?? defaultType) === "INCOME" ? "#10b981" : "#f43f5e"
+    );
     if (editingTransaction) {
       setType(editingTransaction.type);
       setAmount(minorToInputString(editingTransaction.amountMinor));
@@ -87,19 +106,56 @@ export function TransactionDrawer({
   }, [open, editingTransaction, defaultType]);
 
   const filteredCategories = React.useMemo(
-    () => categories.filter((c) => c.type === type),
-    [categories, type]
+    () => localCategories.filter((c) => c.type === type),
+    [localCategories, type]
   );
 
   // Reset category if type switches to one that doesn't contain the selected category
   const handleTypeChange = (nextType: TransactionType) => {
     setType(nextType);
+    setNewCatColor(nextType === "INCOME" ? "#10b981" : "#f43f5e");
+    setNewCatError(null);
     if (
       categoryId !== "NONE" &&
-      !categories.some((c) => c.id === categoryId && c.type === nextType)
+      !localCategories.some((c) => c.id === categoryId && c.type === nextType)
     ) {
       setCategoryId("NONE");
     }
+  };
+
+  const handleCreateCategory = () => {
+    const trimmed = newCatName.trim();
+    if (!trimmed) {
+      setNewCatError("ক্যাটাগরির নাম লিখুন");
+      return;
+    }
+    setNewCatError(null);
+
+    startCreateCat(async () => {
+      const res = await createCategoryAction({
+        name: trimmed,
+        type,
+        color: newCatColor,
+      });
+
+      if (!res.ok || !res.data) {
+        const msg = res.ok ? "ক্যাটাগরি যোগ করা যায়নি" : res.error;
+        setNewCatError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const created = res.data;
+      setLocalCategories((prev) =>
+        prev.some((c) => c.id === created.id)
+          ? prev
+          : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "bn"))
+      );
+      setCategoryId(created.id);
+      setNewCatName("");
+      setShowNewCategory(false);
+      toast.success(res.message ?? "নতুন ক্যাটাগরি যোগ হয়েছে");
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -197,7 +253,95 @@ export function TransactionDrawer({
 
           {/* Category */}
           <div className="space-y-1.5">
-            <Label htmlFor="tx-category">ক্যাটাগরি</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="tx-category">ক্যাটাগরি</Label>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewCategory((prev) => !prev);
+                  setNewCatError(null);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-accent"
+              >
+                {showNewCategory ? (
+                  <>
+                    <X className="h-3.5 w-3.5" />
+                    <span>বন্ধ করুন</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>নতুন ক্যাটাগরি</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {showNewCategory && (
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/50 p-3">
+                <div className="text-xs font-medium text-muted-foreground">
+                  নতুন{" "}
+                  <strong className={type === "INCOME" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                    {type === "INCOME" ? "আয়ের" : "ব্যয়ের"}
+                  </strong>{" "}
+                  ক্যাটাগরি যোগ করুন
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="ক্যাটাগরির নাম..."
+                    value={newCatName}
+                    onChange={(e) => {
+                      setNewCatName(e.target.value);
+                      if (newCatError) setNewCatError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleCreateCategory();
+                      }
+                    }}
+                    className="flex-1 min-h-[40px] h-10 text-sm"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleCreateCategory}
+                    disabled={isCreatingCat}
+                    className="h-10 shrink-0 px-3"
+                  >
+                    {isCreatingCat ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" />
+                        <span>যোগ</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CATEGORY_COLOR_PALETTE.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setNewCatColor(hex)}
+                      aria-label={`রঙ ${hex}`}
+                      className={cn(
+                        "h-6 w-6 rounded-full border-2 transition-transform",
+                        newCatColor === hex
+                          ? "scale-110 border-foreground"
+                          : "border-transparent hover:scale-105"
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                {newCatError && (
+                  <p className="text-xs text-rose-600 dark:text-rose-400">{newCatError}</p>
+                )}
+              </div>
+            )}
+
             <Select value={categoryId} onValueChange={setCategoryId}>
               <SelectTrigger id="tx-category">
                 <SelectValue placeholder="ক্যাটাগরি নির্বাচন করুন" />

@@ -1,4 +1,4 @@
-import type { DueDirection, DueStatus, TransactionType } from "@prisma/client";
+import type { DueDirection, DueStatus, InvestmentType, TransactionType } from "@prisma/client";
 import { prisma } from "./prisma";
 import { formatDigits } from "./currency";
 import {
@@ -35,6 +35,9 @@ export interface DashboardSummary {
   netDuePositionMinor: number; // receivable - payable
   openPayableCount: number;
   openReceivableCount: number;
+  totalInvestmentMinor: number;
+  monthInvestmentMinor: number;
+  investmentCount: number;
   recentTransactions: Array<{
     id: string;
     type: TransactionType;
@@ -86,6 +89,8 @@ export async function getDashboardData(
     dueRecords,
     recentTx,
     last7Tx,
+    allInvestAgg,
+    monthInvestAgg,
   ] = await Promise.all([
     prisma.transaction.groupBy({
       by: ["type"],
@@ -137,6 +142,21 @@ export async function getDashboardData(
         amountMinor: true,
         occurredAt: true,
       },
+    }),
+    prisma.investment.aggregate({
+      where: { userId },
+      _sum: { amountMinor: true },
+      _count: { id: true },
+    }),
+    prisma.investment.aggregate({
+      where: {
+        userId,
+        investedAt: {
+          gte: currentMonthRange.startUtc,
+          lt: currentMonthRange.endUtc,
+        },
+      },
+      _sum: { amountMinor: true },
     }),
   ]);
 
@@ -210,6 +230,9 @@ export async function getDashboardData(
     netDuePositionMinor: totalReceivableRemainingMinor - totalPayableRemainingMinor,
     openPayableCount,
     openReceivableCount,
+    totalInvestmentMinor: Number(allInvestAgg._sum.amountMinor ?? 0),
+    monthInvestmentMinor: Number(monthInvestAgg._sum.amountMinor ?? 0),
+    investmentCount: Number(allInvestAgg._count.id ?? 0),
     recentTransactions: recentTx.map((t) => ({
       id: t.id,
       type: t.type,
@@ -378,6 +401,8 @@ export interface ReportData {
     netMinor: number;
     txCount: number;
     savingsRate: number;
+    investmentMinor: number;
+    investmentCount: number;
   };
   series: Array<{
     key: string;
@@ -420,19 +445,32 @@ export async function getReportData(
 ): Promise<ReportData> {
   const range = getDhakaPeriodRange(mode, rawValue, useBengaliDigits);
 
-  const transactions = await prisma.transaction.findMany({
-    where: {
-      userId,
-      occurredAt: {
-        gte: range.startUtc,
-        lt: range.endUtc,
+  const [transactions, investAgg] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        occurredAt: {
+          gte: range.startUtc,
+          lt: range.endUtc,
+        },
       },
-    },
-    orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-    include: {
-      category: { select: { name: true, color: true } },
-    },
-  });
+      orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
+      include: {
+        category: { select: { name: true, color: true } },
+      },
+    }),
+    prisma.investment.aggregate({
+      where: {
+        userId,
+        investedAt: {
+          gte: range.startUtc,
+          lt: range.endUtc,
+        },
+      },
+      _sum: { amountMinor: true },
+      _count: { id: true },
+    }),
+  ]);
 
   let incomeMinor = 0;
   let expenseMinor = 0;
@@ -555,6 +593,8 @@ export async function getReportData(
       netMinor,
       txCount: transactions.length,
       savingsRate,
+      investmentMinor: Number(investAgg._sum.amountMinor ?? 0),
+      investmentCount: Number(investAgg._count.id ?? 0),
     },
     series,
     expenseCategories: buildBreakdown(expenseCatMap, expenseMinor),
@@ -568,5 +608,66 @@ export async function getReportData(
       categoryName: tx.category?.name ?? null,
       categoryColor: tx.category?.color ?? null,
     })),
+  };
+}
+
+export interface InvestmentItem {
+  id: string;
+  name: string;
+  institution: string | null;
+  type: InvestmentType;
+  amountMinor: number;
+  investedAt: string;
+  note: string;
+}
+
+export async function getInvestmentsList(userId: string) {
+  const currentMonthRange = getDhakaPeriodRange("month", getCurrentMonthDhakaISO());
+
+  const rows = await prisma.investment.findMany({
+    where: { userId },
+    orderBy: [{ investedAt: "desc" }, { createdAt: "desc" }],
+    take: 2000,
+  });
+
+  let totalMinor = 0;
+  let monthMinor = 0;
+  const byTypeMap = new Map<InvestmentType, number>();
+
+  for (const r of rows) {
+    totalMinor += r.amountMinor;
+    if (
+      r.investedAt >= currentMonthRange.startUtc &&
+      r.investedAt < currentMonthRange.endUtc
+    ) {
+      monthMinor += r.amountMinor;
+    }
+    byTypeMap.set(r.type, (byTypeMap.get(r.type) ?? 0) + r.amountMinor);
+  }
+
+  const byType = Array.from(byTypeMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, amountMinor]) => ({
+      type,
+      amountMinor,
+      percent: totalMinor > 0 ? Math.round((amountMinor / totalMinor) * 100) : 0,
+    }));
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      institution: r.institution,
+      type: r.type,
+      amountMinor: r.amountMinor,
+      investedAt: r.investedAt.toISOString(),
+      note: r.note,
+    })),
+    summary: {
+      totalMinor,
+      monthMinor,
+      count: rows.length,
+      byType,
+    },
   };
 }

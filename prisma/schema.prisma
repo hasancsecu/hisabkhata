@@ -23,6 +23,15 @@ enum DueStatus {
   SETTLED
 }
 
+enum InvestmentType {
+  BANK_DEPOSIT
+  MUTUAL_FUND
+  SANCHAYPATRA
+  STOCK
+  GOLD
+  OTHER
+}
+
 model User {
   id               String        @id @default(cuid())
   email            String        @unique
@@ -38,6 +47,7 @@ model User {
   transactions     Transaction[]
   dueRecords       DueRecord[]
   duePayments      DuePayment[]
+  investments      Investment[]
 }
 
 model Category {
@@ -109,4 +119,22 @@ model DuePayment {
 
   @@index([dueRecordId, paidAt])
   @@index([userId, paidAt])
+}
+
+model Investment {
+  id          String         @id @default(cuid())
+  userId      String
+  name        String
+  institution String?
+  type        InvestmentType @default(BANK_DEPOSIT)
+  amountMinor Int
+  investedAt  DateTime
+  note        String         @default("")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, investedAt])
+  @@index([userId, type])
 }

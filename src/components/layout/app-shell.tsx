@@ -11,6 +11,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  PiggyBank,
   Plus,
   Settings,
   Wallet,
@@ -28,9 +29,12 @@ const NAV_ITEMS = [
   { href: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
   { href: "/transactions", label: "লেনদেন", icon: ArrowLeftRight },
   { href: "/dues", label: "বাকি/দেনা", icon: HandCoins },
+  { href: "/investments", label: "বিনিয়োগ", icon: PiggyBank },
   { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ] as const;
+
+const MOBILE_NAV_ITEMS = NAV_ITEMS.slice(0, 5);
 
 interface AppShellUser {
   id: string;
@@ -177,7 +181,7 @@ function ShellInner({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <Button
               variant="default"
               size="sm"
@@ -186,6 +190,20 @@ function ShellInner({
             >
               <Plus className="h-4 w-4" />
               <span>নতুন এন্ট্রি</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              aria-label="সেটিংস"
+              className={cn(
+                "h-11 w-11 rounded-full md:hidden",
+                isActive("/settings") && "bg-accent text-accent-foreground"
+              )}
+            >
+              <Link href="/settings">
+                <Settings className="h-5 w-5" />
+              </Link>
             </Button>
             <ThemeToggle />
           </div>
@@ -215,7 +233,7 @@ function ShellInner({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md dark:bg-[#0e1218]/95 pb-safe md:hidden"
       >
         <div className="grid grid-cols-5">
-          {NAV_ITEMS.map((item) => {
+          {MOBILE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (

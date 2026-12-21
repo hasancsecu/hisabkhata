@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  PiggyBank,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -203,7 +204,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
 
       {/* KPI Summary Grid */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-gradient-to-br dark:from-emerald-500/[0.12] dark:to-card">
+        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-emerald-500/[0.08] dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট আয়</span>
@@ -215,7 +216,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-gradient-to-br dark:from-rose-500/[0.12] dark:to-card">
+        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-card dark:bg-gradient-to-br dark:from-rose-500/[0.08] dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট ব্যয়</span>
@@ -258,6 +259,28 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Period Investments / Savings Highlight (outside Income & Expense) */}
+      <Card className="border-violet-200/70 dark:border-violet-500/25 dark:bg-card dark:bg-gradient-to-r dark:from-violet-500/[0.08] dark:to-card">
+        <CardContent className="flex items-center justify-between gap-3 p-3.5 sm:p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+              <PiggyBank className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-xs font-medium text-violet-800 dark:text-violet-300">
+                এই সময়কালে সঞ্চয় ও বিনিয়োগ (আয়-ব্যয় বহির্ভূত)
+              </div>
+              <div className="text-xs text-muted-foreground">
+                মোট {formatDigits(data.totals.investmentCount, useBengaliDigits)}টি জমা এন্ট্রি
+              </div>
+            </div>
+          </div>
+          <div className="shrink-0 text-base font-bold tabular-nums text-violet-800 dark:text-violet-300 sm:text-xl">
+            {formatBDT(data.totals.investmentMinor, useBengaliDigits)}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Charts */}
       <ReportCharts data={data} useBengaliDigits={useBengaliDigits} />
