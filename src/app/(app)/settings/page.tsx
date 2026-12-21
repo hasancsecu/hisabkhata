@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { requireUser } from "@/lib/auth";
+import { getUserCategories } from "@/lib/data";
+import { SettingsView } from "@/components/settings/settings-view";
+
+export const metadata: Metadata = {
+  title: "সেটিংস",
+};
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const categories = await getUserCategories(user.id);
+
+  return (
+    <SettingsView
+      user={{
+        name: user.name,
+        email: user.email,
+        timezone: user.timezone,
+        currency: user.currency,
+        useBengaliDigits: user.useBengaliDigits,
+      }}
+      categories={categories}
+    />
+  );
+}

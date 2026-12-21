@@ -1,0 +1,367 @@
+"use client";
+
+import * as React from "react";
+import type { TransactionType } from "@prisma/client";
+import {
+  Globe,
+  Loader2,
+  LogOut,
+  Monitor,
+  Moon,
+  Plus,
+  Save,
+  Sun,
+  Trash2,
+} from "lucide-react";
+import { useTheme } from "next-themes";
+import { toast } from "sonner";
+import { logoutAction, updateSettingsAction } from "@/actions/auth";
+import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
+import type { CategoryOption } from "@/components/transactions/transaction-drawer";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { CATEGORY_COLOR_PALETTE } from "@/lib/constants";
+import { formatBDT } from "@/lib/currency";
+import { cn } from "@/lib/utils";
+
+interface SettingsViewProps {
+  user: {
+    name: string;
+    email: string;
+    timezone: string;
+    currency: string;
+    useBengaliDigits: boolean;
+  };
+  categories: CategoryOption[];
+}
+
+export function SettingsView({ user, categories }: SettingsViewProps) {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  const [name, setName] = React.useState(user.name);
+  const [useBengaliDigits, setUseBengaliDigits] = React.useState(user.useBengaliDigits);
+  const [isSavingProfile, startSaveProfile] = React.useTransition();
+
+  const [catName, setCatName] = React.useState("");
+  const [catType, setCatType] = React.useState<TransactionType>("EXPENSE");
+  const [catColor, setCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
+  const [isSavingCat, startSaveCat] = React.useTransition();
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    startSaveProfile(async () => {
+      const res = await updateSettingsAction({ name, useBengaliDigits });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "সংরক্ষিত হয়েছে");
+    });
+  };
+
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!catName.trim()) {
+      toast.error("ক্যাটাগরির নাম লিখুন");
+      return;
+    }
+    startSaveCat(async () => {
+      const res = await createCategoryAction({
+        name: catName,
+        type: catType,
+        color: catColor,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "ক্যাটাগরি যোগ হয়েছে");
+      setCatName("");
+    });
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    startSaveCat(async () => {
+      const res = await deleteCategoryAction(id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "ক্যাটাগরি মুছে ফেলা হয়েছে");
+    });
+  };
+
+  const incomeCategories = categories.filter((c) => c.type === "INCOME");
+  const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">সেটিংস</h2>
+        <p className="text-xs text-muted-foreground sm:text-sm">
+          প্রোফাইল, থিম, সংখ্যা প্রদর্শন ও ক্যাটাগরি পরিচালনা করুন
+        </p>
+      </div>
+
+      {/* Profile & Preferences */}
+      <Card>
+        <CardHeader>
+          <CardTitle>প্রোফাইল ও প্রদর্শন</CardTitle>
+          <CardDescription>আপনার নাম ও টাকার সংখ্যা দেখানোর ধরন পরিবর্তন করুন</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="set-name">আপনার নাম</Label>
+              <Input
+                id="set-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="পূর্ণ নাম লিখুন"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="set-email">ইমেইল ঠিকানা</Label>
+              <Input id="set-email" value={user.email} disabled className="opacity-70" />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-secondary/40 p-3.5">
+              <div className="space-y-0.5">
+                <Label htmlFor="bn-digits-switch" className="text-sm font-semibold">
+                  বাংলা সংখ্যা ব্যবহার করুন
+                </Label>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  নমুনা: {formatBDT(1250000, useBengaliDigits)}
+                </p>
+              </div>
+              <Switch
+                id="bn-digits-switch"
+                checked={useBengaliDigits}
+                onCheckedChange={setUseBengaliDigits}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-secondary/40 p-3 text-xs">
+              <div className="flex items-center gap-2">
+                <Globe className="h-4 w-4 text-primary" />
+                <div>
+                  <div className="text-muted-foreground">টাইমজোন</div>
+                  <div className="font-semibold">{user.timezone} (+06:00)</div>
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">মুদ্রা</div>
+                <div className="font-semibold">বাংলাদেশি টাকা (৳ {user.currency})</div>
+              </div>
+            </div>
+
+            <Button type="submit" disabled={isSavingProfile} className="w-full sm:w-auto">
+              {isSavingProfile ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>সংরক্ষণ হচ্ছে...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" />
+                  <span>পরিবর্তন সংরক্ষণ করুন</span>
+                </>
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Theme Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle>থিম নির্বাচন</CardTitle>
+          <CardDescription>লাইট, ডার্ক অথবা সিস্টেম অনুযায়ী স্বয়ংক্রিয় থিম</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { value: "light", label: "লাইট", icon: Sun },
+              { value: "dark", label: "ডার্ক", icon: Moon },
+              { value: "system", label: "সিস্টেম", icon: Monitor },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const active = mounted && theme === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setTheme(opt.value)}
+                  className={cn(
+                    "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-sm font-medium transition-all",
+                    active
+                      ? "border-primary bg-accent text-accent-foreground shadow-xs"
+                      : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Category Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle>ক্যাটাগরি পরিচালনা</CardTitle>
+          <CardDescription>নতুন আয় বা ব্যয়ের ক্যাটাগরি যোগ বা মুছুন</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <form onSubmit={handleAddCategory} className="space-y-3 rounded-xl bg-secondary/40 p-3.5">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setCatType("INCOME")}
+                className={cn(
+                  "min-h-[40px] rounded-lg text-sm font-semibold transition-colors",
+                  catType === "INCOME"
+                    ? "bg-emerald-600 text-white"
+                    : "bg-card text-muted-foreground border border-border"
+                )}
+              >
+                আয়ের ক্যাটাগরি
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatType("EXPENSE")}
+                className={cn(
+                  "min-h-[40px] rounded-lg text-sm font-semibold transition-colors",
+                  catType === "EXPENSE"
+                    ? "bg-rose-600 text-white"
+                    : "bg-card text-muted-foreground border border-border"
+                )}
+              >
+                ব্যয়ের ক্যাটাগরি
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <Input
+                placeholder="নতুন ক্যাটাগরির নাম লিখুন"
+                value={catName}
+                onChange={(e) => setCatName(e.target.value)}
+                className="flex-1 bg-card"
+              />
+              <Button type="submit" disabled={isSavingCat} className="shrink-0">
+                <Plus className="h-4 w-4" />
+                <span>যোগ</span>
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {CATEGORY_COLOR_PALETTE.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setCatColor(hex)}
+                  aria-label={`রঙ ${hex}`}
+                  className={cn(
+                    "h-7 w-7 rounded-full border-2 transition-transform",
+                    catColor === hex
+                      ? "scale-110 border-foreground"
+                      : "border-transparent hover:scale-105"
+                  )}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+          </form>
+
+          {/* Income categories */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="income">আয়ের ক্যাটাগরি</Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {incomeCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-3 pr-1.5 text-xs font-medium"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  <span>{cat.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCategory(cat.id)}
+                    aria-label={`${cat.name} মুছুন`}
+                    disabled={isSavingCat}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Expense categories */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="expense">ব্যয়ের ক্যাটাগরি</Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {expenseCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-3 pr-1.5 text-xs font-medium"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  <span>{cat.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCategory(cat.id)}
+                    aria-label={`${cat.name} মুছুন`}
+                    disabled={isSavingCat}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Logout Card (great for mobile!) */}
+      <Card className="border-rose-200/70 dark:border-rose-900/50">
+        <CardContent className="flex items-center justify-between gap-4 p-4">
+          <div>
+            <div className="text-sm font-semibold">অ্যাকাউন্ট থেকে লগআউট</div>
+            <div className="text-xs text-muted-foreground">{user.email}</div>
+          </div>
+          <form action={logoutAction}>
+            <Button type="submit" variant="destructive">
+              <LogOut className="h-4 w-4" />
+              <span>লগআউট</span>
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum DueDirection {
+  PAYABLE
+  RECEIVABLE
+}
+
+enum DueStatus {
+  OPEN
+  PARTIAL
+  SETTLED
+}
+
+model User {
+  id               String        @id @default(cuid())
+  email            String        @unique
+  passwordHash     String
+  name             String
+  timezone         String        @default("Asia/Dhaka")
+  currency         String        @default("BDT")
+  useBengaliDigits Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  categories       Category[]
+  transactions     Transaction[]
+  dueRecords       DueRecord[]
+  duePayments      DuePayment[]
+}
+
+model Category {
+  id           String          @id @default(cuid())
+  userId       String
+  name         String
+  type         TransactionType
+  color        String          @default("#10b981")
+  createdAt    DateTime        @default(now())
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, name, type])
+  @@index([userId, type])
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  categoryId  String?
+  type        TransactionType
+  amountMinor Int
+  occurredAt  DateTime
+  note        String          @default("")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([userId, type, occurredAt])
+  @@index([userId, categoryId])
+}
+
+model DueRecord {
+  id                String       @id @default(cuid())
+  userId            String
+  counterpartyName  String
+  counterpartyPhone String?
+  direction         DueDirection
+  principalMinor    Int
+  settledMinor      Int          @default(0)
+  dueDate           DateTime?
+  status            DueStatus    @default(OPEN)
+  note              String       @default("")
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments          DuePayment[]
+
+  @@index([userId, direction, status])
+  @@index([userId, dueDate])
+}
+
+model DuePayment {
+  id          String    @id @default(cuid())
+  dueRecordId String
+  userId      String
+  amountMinor Int
+  paidAt      DateTime  @default(now())
+  note        String    @default("")
+  createdAt   DateTime  @default(now())
+
+  dueRecord   DueRecord @relation(fields: [dueRecordId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([dueRecordId, paidAt])
+  @@index([userId, paidAt])
+}

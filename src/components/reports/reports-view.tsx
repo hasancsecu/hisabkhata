@@ -1,0 +1,344 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import type { ReportData } from "@/lib/data";
+import { REPORT_MODE_LABELS } from "@/lib/constants";
+import { formatBDT, formatDigits } from "@/lib/currency";
+import {
+  formatDhakaDate,
+  getCurrentMonthDhakaISO,
+  getCurrentYearDhakaISO,
+  getTodayDhakaISO,
+  shiftPeriodValue,
+  type ReportMode,
+} from "@/lib/timezone";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ReportCharts } from "./report-charts";
+
+interface ReportsViewProps {
+  data: ReportData;
+  useBengaliDigits: boolean;
+}
+
+export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
+  const router = useRouter();
+
+  const navigate = (nextMode: ReportMode, nextValue: string) => {
+    router.push(`/reports?mode=${nextMode}&value=${encodeURIComponent(nextValue)}`);
+  };
+
+  const handleModeChange = (nextMode: ReportMode) => {
+    if (nextMode === data.mode) return;
+    const defaultVal =
+      nextMode === "day"
+        ? getTodayDhakaISO()
+        : nextMode === "year"
+          ? getCurrentYearDhakaISO()
+          : getCurrentMonthDhakaISO();
+    navigate(nextMode, defaultVal);
+  };
+
+  const handleShift = (delta: number) => {
+    navigate(data.mode, shiftPeriodValue(data.mode, data.value, delta));
+  };
+
+  const exportUrl = `/api/export?mode=${data.mode}&value=${encodeURIComponent(data.value)}`;
+
+  return (
+    <div className="space-y-4">
+      {/* Header + CSV Export */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            দিন, মাস ও বছরভিত্তিক রিপোর্ট
+          </h2>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            ঢাকা সময় (Asia/Dhaka) অনুযায়ী নির্ভুল হিসাব বিশ্লেষণ
+          </p>
+        </div>
+        <Button asChild variant="outline" className="border-primary/40 text-primary hover:bg-accent">
+          <a href={exportUrl} download>
+            <Download className="h-4 w-4" />
+            <span>CSV এক্সপোর্ট</span>
+          </a>
+        </Button>
+      </div>
+
+      {/* Mode Switcher & Period Selector */}
+      <Card>
+        <CardContent className="space-y-3 p-3.5 sm:p-4">
+          {/* Segmented switcher: দিন / মাস / বছর */}
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-secondary p-1">
+            {(["day", "month", "year"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => handleModeChange(mode)}
+                className={cn(
+                  "min-h-[40px] rounded-lg text-sm font-semibold transition-all",
+                  data.mode === mode
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {REPORT_MODE_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+
+          {/* Period Navigation */}
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handleShift(-1)}
+              aria-label="আগের সময়কাল"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+
+            <div className="flex flex-1 flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-3">
+              <span className="text-sm font-bold sm:text-base">{data.labelBn}</span>
+              {data.mode === "day" && (
+                <Input
+                  type="date"
+                  value={data.value}
+                  onChange={(e) => e.target.value && navigate("day", e.target.value)}
+                  className="max-w-[170px] min-h-[38px] text-xs"
+                  aria-label="তারিখ নির্বাচন করুন"
+                />
+              )}
+              {data.mode === "month" && (
+                <Input
+                  type="month"
+                  value={data.value}
+                  onChange={(e) => e.target.value && navigate("month", e.target.value)}
+                  className="max-w-[170px] min-h-[38px] text-xs"
+                  aria-label="মাস নির্বাচন করুন"
+                />
+              )}
+              {data.mode === "year" && (
+                <Input
+                  type="number"
+                  min={2000}
+                  max={2100}
+                  value={data.value}
+                  onChange={(e) => {
+                    if (/^\d{4}$/.test(e.target.value)) {
+                      navigate("year", e.target.value);
+                    }
+                  }}
+                  className="max-w-[110px] min-h-[38px] text-center text-xs tabular-nums"
+                  aria-label="বছর নির্বাচন করুন"
+                />
+              )}
+            </div>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handleShift(1)}
+              aria-label="পরের সময়কাল"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* KPI Summary Grid */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <Card className="border-emerald-200/70 dark:border-emerald-900/50">
+          <CardContent className="p-3.5 sm:p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">মোট আয়</span>
+              <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div className="mt-1.5 text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-xl">
+              {formatBDT(data.totals.incomeMinor, useBengaliDigits)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-rose-200/70 dark:border-rose-900/50">
+          <CardContent className="p-3.5 sm:p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">মোট ব্যয়</span>
+              <TrendingDown className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            </div>
+            <div className="mt-1.5 text-lg font-bold tabular-nums text-rose-700 dark:text-rose-400 sm:text-xl">
+              {formatBDT(data.totals.expenseMinor, useBengaliDigits)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-3.5 sm:p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">নিট ব্যালেন্স</span>
+              <Wallet className="h-4 w-4 text-primary" />
+            </div>
+            <div
+              className={cn(
+                "mt-1.5 text-lg font-bold tabular-nums sm:text-xl",
+                data.totals.netMinor >= 0
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-rose-700 dark:text-rose-400"
+              )}
+            >
+              {formatBDT(data.totals.netMinor, useBengaliDigits, { showSign: true })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-3.5 sm:p-4">
+            <div className="text-xs text-muted-foreground">সঞ্চয় হার / এন্ট্রি</div>
+            <div className="mt-1.5 text-lg font-bold tabular-nums sm:text-xl">
+              {formatDigits(data.totals.savingsRate, useBengaliDigits)}%
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                ({formatDigits(data.totals.txCount, useBengaliDigits)}টি)
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts */}
+      <ReportCharts data={data} useBengaliDigits={useBengaliDigits} />
+
+      {/* Period Transactions List */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>{data.labelBn} — লেনদেনের তালিকা</CardTitle>
+          <CardDescription>
+            মোট {formatDigits(data.transactions.length, useBengaliDigits)}টি লেনদেন
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {data.transactions.length === 0 ? (
+            <div className="rounded-xl bg-secondary/40 p-8 text-center text-sm text-muted-foreground">
+              এই সময়কালে কোনো লেনদেন পাওয়া যায়নি।
+            </div>
+          ) : (
+            <>
+              {/* Mobile cards */}
+              <div className="space-y-2 sm:hidden">
+                {data.transactions.map((tx) => {
+                  const isIncome = tx.type === "INCOME";
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={cn(
+                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                            isIncome
+                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
+                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400"
+                          )}
+                        >
+                          {isIncome ? (
+                            <ArrowDownLeft className="h-4 w-4" />
+                          ) : (
+                            <ArrowUpRight className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold">
+                            {tx.categoryName ?? "ক্যাটাগরিবিহীন"}
+                          </div>
+                          <div className="truncate text-xs text-muted-foreground">
+                            {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
+                            {tx.note ? ` · ${tx.note}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        className={cn(
+                          "shrink-0 text-sm font-bold tabular-nums",
+                          isIncome
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
+                        )}
+                      >
+                        {isIncome ? "+" : "-"}
+                        {formatBDT(tx.amountMinor, useBengaliDigits)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border bg-secondary/50 text-xs font-semibold text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2.5 text-left">তারিখ</th>
+                      <th className="px-4 py-2.5 text-left">ধরন</th>
+                      <th className="px-4 py-2.5 text-left">ক্যাটাগরি</th>
+                      <th className="px-4 py-2.5 text-left">নোট</th>
+                      <th className="px-4 py-2.5 text-right">পরিমাণ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/70">
+                    {data.transactions.map((tx) => {
+                      const isIncome = tx.type === "INCOME";
+                      return (
+                        <tr key={tx.id}>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
+                            {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5">
+                            <Badge variant={isIncome ? "income" : "expense"}>
+                              {isIncome ? "আয়" : "ব্যয়"}
+                            </Badge>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 font-medium">
+                            {tx.categoryName ?? "ক্যাটাগরিবিহীন"}
+                          </td>
+                          <td className="max-w-[240px] truncate px-4 py-2.5 text-muted-foreground">
+                            {tx.note || "—"}
+                          </td>
+                          <td
+                            className={cn(
+                              "whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums",
+                              isIncome
+                                ? "text-emerald-700 dark:text-emerald-400"
+                                : "text-rose-700 dark:text-rose-400"
+                            )}
+                          >
+                            {isIncome ? "+" : "-"}
+                            {formatBDT(tx.amountMinor, useBengaliDigits)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

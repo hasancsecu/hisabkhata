@@ -1,0 +1,491 @@
+"use client";
+
+import * as React from "react";
+import type { DueDirection, DueStatus } from "@prisma/client";
+import {
+  CalendarClock,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  HandCoins,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { deleteDuePaymentAction, deleteDueRecordAction } from "@/actions/dues";
+import { useQuickAdd } from "@/components/layout/quick-add-context";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DUE_STATUS_LABELS } from "@/lib/constants";
+import { formatBDT, formatDigits } from "@/lib/currency";
+import { formatDhakaDate, isOverdueInDhaka } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
+
+export interface DuePaymentItem {
+  id: string;
+  amountMinor: number;
+  paidAt: string;
+  note: string;
+}
+
+export interface DueRecordItem {
+  id: string;
+  counterpartyName: string;
+  counterpartyPhone: string | null;
+  direction: DueDirection;
+  principalMinor: number;
+  settledMinor: number;
+  remainingMinor: number;
+  dueDate: string | null;
+  status: DueStatus;
+  note: string;
+  createdAt: string;
+  payments: DuePaymentItem[];
+}
+
+interface DuesViewProps {
+  items: DueRecordItem[];
+  summary: {
+    receivableRemaining: number;
+    payableRemaining: number;
+    netPositionMinor: number;
+  };
+  useBengaliDigits: boolean;
+}
+
+export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
+  const { openDueDrawer, openPaymentDrawer } = useQuickAdd();
+
+  const [tab, setTab] = React.useState<DueDirection>("RECEIVABLE");
+  const [statusFilter, setStatusFilter] = React.useState<"ALL" | DueStatus>("ALL");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<DueRecordItem | null>(null);
+  const [isDeleting, startDelete] = React.useTransition();
+
+  const filteredItems = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (item.direction !== tab) return false;
+      if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
+      if (q) {
+        const matchName = item.counterpartyName.toLowerCase().includes(q);
+        const matchPhone = (item.counterpartyPhone ?? "").toLowerCase().includes(q);
+        const matchNote = item.note.toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchNote) return false;
+      }
+      return true;
+    });
+  }, [items, tab, statusFilter, searchQuery]);
+
+  const handleDeleteRecord = () => {
+    if (!deleteTarget) return;
+    startDelete(async () => {
+      const res = await deleteDueRecordAction(deleteTarget.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "মুছে ফেলা হয়েছে");
+      setDeleteTarget(null);
+    });
+  };
+
+  const handleDeletePayment = (paymentId: string) => {
+    startDelete(async () => {
+      const res = await deleteDuePaymentAction(paymentId);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "পরিশোধের এন্ট্রি মোছা হয়েছে");
+    });
+  };
+
+  const getStatusBadgeVariant = (status: DueStatus) => {
+    if (status === "SETTLED") return "income";
+    if (status === "PARTIAL") return "payable";
+    return "expense";
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">বাকি ও দেনার খাতা</h2>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            পাওনা-দেনা ও কিস্তিতে পরিশোধের সম্পূর্ণ হিসাব
+          </p>
+        </div>
+        <Button onClick={() => openDueDrawer({ direction: tab })}>
+          <Plus className="h-4 w-4" />
+          <span>{tab === "RECEIVABLE" ? "নতুন পাওনা" : "নতুন দেনা"}</span>
+        </Button>
+      </div>
+
+      {/* Summary Banner */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card className="border-sky-200/70 bg-sky-50/40 dark:border-sky-900/50 dark:bg-sky-950/30">
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-[11px] text-sky-800 dark:text-sky-300 sm:text-xs">
+              মোট পাওনা
+            </div>
+            <div className="mt-0.5 text-sm font-bold tabular-nums text-sky-800 dark:text-sky-300 sm:text-lg">
+              {formatBDT(summary.receivableRemaining, useBengaliDigits)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-amber-200/70 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/30">
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-[11px] text-amber-800 dark:text-amber-300 sm:text-xs">
+              মোট দেনা
+            </div>
+            <div className="mt-0.5 text-sm font-bold tabular-nums text-amber-800 dark:text-amber-300 sm:text-lg">
+              {formatBDT(summary.payableRemaining, useBengaliDigits)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-[11px] text-muted-foreground sm:text-xs">নিট অবস্থান</div>
+            <div
+              className={cn(
+                "mt-0.5 text-sm font-bold tabular-nums sm:text-lg",
+                summary.netPositionMinor >= 0
+                  ? "text-sky-700 dark:text-sky-400"
+                  : "text-amber-700 dark:text-amber-400"
+              )}
+            >
+              {formatBDT(summary.netPositionMinor, useBengaliDigits, { showSign: true })}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Direction Tabs */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as DueDirection)}>
+        <TabsList>
+          <TabsTrigger value="RECEIVABLE">আমি পাব (পাওনা)</TabsTrigger>
+          <TabsTrigger value="PAYABLE">আমি দেব (দেনা)</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {/* Search + Status Chips */}
+      <Card>
+        <CardContent className="space-y-3 p-3.5 sm:p-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="নাম, ফোন নম্বর বা নোট দিয়ে খুঁজুন..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {[
+              { value: "ALL" as const, label: "সব" },
+              { value: "OPEN" as const, label: "বাকি" },
+              { value: "PARTIAL" as const, label: "আংশিক" },
+              { value: "SETTLED" as const, label: "পরিশোধিত" },
+            ].map((chip) => (
+              <button
+                key={chip.value}
+                type="button"
+                onClick={() => setStatusFilter(chip.value)}
+                className={cn(
+                  "min-h-[38px] shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors",
+                  statusFilter === chip.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Due Records List */}
+      {filteredItems.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <HandCoins className="h-10 w-10 text-muted-foreground/50" />
+            <p className="mt-3 text-sm text-muted-foreground">
+              {tab === "RECEIVABLE"
+                ? "এই তালিকায় কোনো পাওনা রেকর্ড নেই।"
+                : "এই তালিকায় কোনো দেনা রেকর্ড নেই।"}
+            </p>
+            <Button
+              className="mt-4"
+              onClick={() => openDueDrawer({ direction: tab })}
+            >
+              <Plus className="h-4 w-4" />
+              <span>{tab === "RECEIVABLE" ? "নতুন পাওনা যোগ করুন" : "নতুন দেনা যোগ করুন"}</span>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {filteredItems.map((due) => {
+            const isReceivable = due.direction === "RECEIVABLE";
+            const progress =
+              due.principalMinor > 0
+                ? Math.min(100, Math.round((due.settledMinor / due.principalMinor) * 100))
+                : 0;
+            const overdue =
+              due.status !== "SETTLED" && isOverdueInDhaka(due.dueDate);
+            const isExpanded = expandedId === due.id;
+
+            return (
+              <Card
+                key={due.id}
+                className={cn(
+                  "overflow-hidden transition-colors",
+                  overdue && "border-rose-300 dark:border-rose-800/70"
+                )}
+              >
+                <CardContent className="p-4 space-y-3">
+                  {/* Top Row */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold leading-snug">
+                          {due.counterpartyName}
+                        </h3>
+                        <Badge variant={getStatusBadgeVariant(due.status)}>
+                          {DUE_STATUS_LABELS[due.status]}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        {due.counterpartyPhone && (
+                          <a
+                            href={`tel:${due.counterpartyPhone}`}
+                            className="inline-flex items-center gap-1 hover:text-primary"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                            <span>{due.counterpartyPhone}</span>
+                          </a>
+                        )}
+                        {due.dueDate && (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1",
+                              overdue && "font-semibold text-rose-600 dark:text-rose-400"
+                            )}
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            <span>
+                              {formatDhakaDate(due.dueDate, useBengaliDigits)}
+                              {overdue ? " (মেয়াদোত্তীর্ণ)" : ""}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <div className="text-[11px] text-muted-foreground">
+                        {due.status === "SETTLED" ? "মোট পরিমাণ" : "বাকি আছে"}
+                      </div>
+                      <div
+                        className={cn(
+                          "text-lg font-bold tabular-nums",
+                          due.status === "SETTLED"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : isReceivable
+                              ? "text-sky-700 dark:text-sky-400"
+                              : "text-amber-700 dark:text-amber-400"
+                        )}
+                      >
+                        {due.status === "SETTLED"
+                          ? formatBDT(due.principalMinor, useBengaliDigits)
+                          : formatBDT(due.remainingMinor, useBengaliDigits)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {due.note && (
+                    <p className="text-xs text-muted-foreground sm:text-sm">{due.note}</p>
+                  )}
+
+                  {/* Settlement Progress Bar */}
+                  <div className="space-y-1.5">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          due.status === "SETTLED"
+                            ? "bg-emerald-500"
+                            : isReceivable
+                              ? "bg-sky-500"
+                              : "bg-amber-500"
+                        )}
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                      <span>
+                        পরিশোধিত: {formatBDT(due.settledMinor, useBengaliDigits)} (
+                        {formatDigits(progress, useBengaliDigits)}%)
+                      </span>
+                      <span>মোট: {formatBDT(due.principalMinor, useBengaliDigits)}</span>
+                    </div>
+                  </div>
+
+                  {/* Actions Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <div className="flex items-center gap-2">
+                      {due.status !== "SETTLED" ? (
+                        <Button
+                          size="sm"
+                          onClick={() => openPaymentDrawer(due)}
+                          className={cn(
+                            "text-white",
+                            isReceivable
+                              ? "bg-sky-600 hover:bg-sky-700"
+                              : "bg-amber-600 hover:bg-amber-700"
+                          )}
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>কিস্তি/পরিশোধ যোগ করুন</span>
+                        </Button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="h-4 w-4" />
+                          সম্পূর্ণ পরিশোধিত
+                        </span>
+                      )}
+
+                      {due.payments.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setExpandedId(isExpanded ? null : due.id)}
+                        >
+                          <span>
+                            কিস্তি ({formatDigits(due.payments.length, useBengaliDigits)})
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        aria-label="সম্পাদনা"
+                        onClick={() => openDueDrawer({ due })}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                        aria-label="মুছুন"
+                        onClick={() => setDeleteTarget(due)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Expandable Payment History */}
+                  {isExpanded && due.payments.length > 0 && (
+                    <div className="space-y-2 rounded-xl bg-secondary/50 p-3">
+                      <div className="text-xs font-semibold text-muted-foreground">
+                        পরিশোধের ইতিহাস
+                      </div>
+                      {due.payments.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                              {formatBDT(p.amountMinor, useBengaliDigits)}
+                            </div>
+                            <div className="truncate text-muted-foreground">
+                              {formatDhakaDate(p.paidAt, useBengaliDigits)}
+                              {p.note ? ` · ${p.note}` : ""}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                            aria-label="কিস্তি মুছুন"
+                            disabled={isDeleting}
+                            onClick={() => handleDeletePayment(p.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Delete Confirmation */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>বাকির রেকর্ড মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && (
+                <>
+                  <strong>{deleteTarget.counterpartyName}</strong>-এর সাথে{" "}
+                  <strong className="tabular-nums">
+                    {formatBDT(deleteTarget.principalMinor, useBengaliDigits)}
+                  </strong>{" "}
+                  এর রেকর্ড ও সব কিস্তির ইতিহাস স্থায়ীভাবে মুছে যাবে।
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteRecord} disabled={isDeleting}>
+              {isDeleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

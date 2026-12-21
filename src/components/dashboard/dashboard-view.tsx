@@ -1,0 +1,507 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarClock,
+  HandCoins,
+  Plus,
+  ReceiptText,
+  Scale,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useQuickAdd } from "@/components/layout/quick-add-context";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { DashboardSummary } from "@/lib/data";
+import { DUE_DIRECTION_SHORT_LABELS, DUE_STATUS_SHORT_LABELS } from "@/lib/constants";
+import { formatBDT, formatBDTCompact } from "@/lib/currency";
+import {
+  formatDhakaDate,
+  formatDhakaDateShort,
+  isOverdueInDhaka,
+} from "@/lib/timezone";
+import { cn } from "@/lib/utils";
+
+interface DashboardViewProps {
+  userName: string;
+  todayLabel: string;
+  monthLabel: string;
+  useBengaliDigits: boolean;
+  data: DashboardSummary;
+}
+
+export function DashboardView({
+  userName,
+  todayLabel,
+  monthLabel,
+  useBengaliDigits,
+  data,
+}: DashboardViewProps) {
+  const { openTransactionDrawer, openDueDrawer, openPaymentDrawer } = useQuickAdd();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const hasChartData = data.last7DaysChart.some((d) => d.incomeMinor > 0 || d.expenseMinor > 0);
+
+  return (
+    <div className="space-y-5">
+      {/* Greeting Banner */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            আসসালামু আলাইকুম, {userName}
+          </h2>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            আজ {todayLabel} · চলতি মাস: {monthLabel}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <Button
+            size="sm"
+            onClick={() => openTransactionDrawer({ type: "INCOME" })}
+            className="bg-emerald-600 text-white hover:bg-emerald-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span>আয়</span>
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => openTransactionDrawer({ type: "EXPENSE" })}
+            className="bg-rose-600 text-white hover:bg-rose-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span>ব্যয়</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openDueDrawer({ direction: "RECEIVABLE" })}
+            className="border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950/50"
+          >
+            <HandCoins className="h-4 w-4" />
+            <span>পাওনা</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openDueDrawer({ direction: "PAYABLE" })}
+            className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/50"
+          >
+            <ReceiptText className="h-4 w-4" />
+            <span>দেনা</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* 6 Core KPI Cards — 2 columns compact grid on mobile, 3 on desktop */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
+        {/* মোট আয় */}
+        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-900/50 dark:from-emerald-950/40 dark:to-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 sm:text-sm">
+                মোট আয়
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <TrendingUp className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="mt-2 text-lg font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-300 sm:text-2xl">
+              {formatBDT(data.totalIncomeMinor, useBengaliDigits)}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+              এই মাসে: {formatBDT(data.monthIncomeMinor, useBengaliDigits)}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* মোট ব্যয় */}
+        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-900/50 dark:from-rose-950/40 dark:to-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-rose-800 dark:text-rose-300 sm:text-sm">
+                মোট ব্যয়
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-600/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                <TrendingDown className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="mt-2 text-lg font-bold tracking-tight text-rose-800 tabular-nums dark:text-rose-300 sm:text-2xl">
+              {formatBDT(data.totalExpenseMinor, useBengaliDigits)}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+              এই মাসে: {formatBDT(data.monthExpenseMinor, useBengaliDigits)}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* নিট ব্যালেন্স */}
+        <Card className="border-border bg-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                নিট ব্যালেন্স
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                <Wallet className="h-4 w-4" />
+              </span>
+            </div>
+            <div
+              className={cn(
+                "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
+                data.netBalanceMinor >= 0
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-rose-700 dark:text-rose-400"
+              )}
+            >
+              {formatBDT(data.netBalanceMinor, useBengaliDigits)}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+              চলতি মাসে: {formatBDT(data.monthNetMinor, useBengaliDigits, { showSign: true })}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* আমি পাব (পাওনা) */}
+        <Card className="border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card dark:border-sky-900/50 dark:from-sky-950/40 dark:to-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-sky-800 dark:text-sky-300 sm:text-sm">
+                আমি পাব (পাওনা)
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-600/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
+                <HandCoins className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="mt-2 text-lg font-bold tracking-tight text-sky-800 tabular-nums dark:text-sky-300 sm:text-2xl">
+              {formatBDT(data.totalReceivableRemainingMinor, useBengaliDigits)}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {data.openReceivableCount > 0 ? "চলমান পাওনা হিসাব" : "কোনো বাকি পাওনা নেই"}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* আমি দেব (দেনা) */}
+        <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card dark:border-amber-900/50 dark:from-amber-950/40 dark:to-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-amber-800 dark:text-amber-300 sm:text-sm">
+                আমি দেব (দেনা)
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-600/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                <ReceiptText className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="mt-2 text-lg font-bold tracking-tight text-amber-800 tabular-nums dark:text-amber-300 sm:text-2xl">
+              {formatBDT(data.totalPayableRemainingMinor, useBengaliDigits)}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {data.openPayableCount > 0 ? "চলমান দেনা হিসাব" : "কোনো বাকি দেনা নেই"}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* নিট বাকি অবস্থান */}
+        <Card className="border-border bg-card">
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                নিট বাকি অবস্থান
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
+                <Scale className="h-4 w-4" />
+              </span>
+            </div>
+            <div
+              className={cn(
+                "mt-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl",
+                data.netDuePositionMinor >= 0
+                  ? "text-sky-700 dark:text-sky-400"
+                  : "text-amber-700 dark:text-amber-400"
+              )}
+            >
+              {formatBDT(data.netDuePositionMinor, useBengaliDigits, { showSign: true })}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {data.netDuePositionMinor >= 0 ? "পাওনা দেনার চেয়ে বেশি" : "দেনা পাওনার চেয়ে বেশি"}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Last 7 Days Chart */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle>গত ৭ দিনের আয় বনাম ব্যয়</CardTitle>
+            <CardDescription>ঢাকা সময় অনুযায়ী দৈনিক তুলনা</CardDescription>
+          </div>
+          <Button variant="ghost" size="sm" asChild className="text-primary">
+            <Link href="/reports">
+              <span>বিস্তারিত</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {!hasChartData ? (
+            <div className="flex h-48 flex-col items-center justify-center rounded-xl bg-secondary/40 text-center px-4">
+              <p className="text-sm text-muted-foreground">
+                গত ৭ দিনে কোনো লেনদেন পাওয়া যায়নি।
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => openTransactionDrawer({ type: "EXPENSE" })}
+              >
+                প্রথম লেনদেন যোগ করুন
+              </Button>
+            </div>
+          ) : (
+            <div className="h-56 w-full sm:h-64">
+              {mounted && (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={data.last7DaysChart}
+                    margin={{ top: 8, right: 6, left: -12, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) => formatBDTCompact(Number(v) * 100, useBengaliDigits)}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "var(--secondary)", opacity: 0.5 }}
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload?.length) return null;
+                        const row = payload[0].payload as (typeof data.last7DaysChart)[number];
+                        return (
+                          <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-lg">
+                            <div className="mb-1 font-semibold">{label}</div>
+                            <div className="flex items-center justify-between gap-4 text-emerald-700 dark:text-emerald-400">
+                              <span>আয়:</span>
+                              <span className="font-bold tabular-nums">
+                                {formatBDT(row.incomeMinor, useBengaliDigits)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4 text-rose-700 dark:text-rose-400">
+                              <span>ব্যয়:</span>
+                              <span className="font-bold tabular-nums">
+                                {formatBDT(row.expenseMinor, useBengaliDigits)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Bar dataKey="income" name="আয়" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="expense" name="ব্যয়" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Bottom 2-column Grid: Recent Transactions & Upcoming Dues */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Recent Transactions */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <div>
+              <CardTitle>সাম্প্রতিক লেনদেন</CardTitle>
+              <CardDescription>সর্বশেষ আয় ও ব্যয়ের তালিকা</CardDescription>
+            </div>
+            <Button variant="ghost" size="sm" asChild className="text-primary">
+              <Link href="/transactions">
+                <span>সব দেখুন</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {data.recentTransactions.length === 0 ? (
+              <div className="rounded-xl bg-secondary/40 p-6 text-center text-sm text-muted-foreground">
+                এখনো কোনো লেনদেন যোগ করা হয়নি।
+              </div>
+            ) : (
+              data.recentTransactions.map((tx) => {
+                const isIncome = tx.type === "INCOME";
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() =>
+                      openTransactionDrawer({
+                        transaction: {
+                          id: tx.id,
+                          type: tx.type,
+                          amountMinor: tx.amountMinor,
+                          occurredAt: tx.occurredAt,
+                          note: tx.note,
+                          categoryId: tx.categoryId,
+                        },
+                      })
+                    }
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3 text-left transition-colors hover:bg-secondary/60 active:scale-[0.99]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                          isIncome
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
+                            : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400"
+                        )}
+                      >
+                        {isIncome ? (
+                          <ArrowDownLeft className="h-5 w-5" />
+                        ) : (
+                          <ArrowUpRight className="h-5 w-5" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold">
+                          {tx.categoryName ?? (isIncome ? "অন্যান্য আয়" : "অন্যান্য ব্যয়")}
+                        </div>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {tx.note ? `${tx.note} · ` : ""}
+                          {formatDhakaDateShort(tx.occurredAt, useBengaliDigits)}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={cn(
+                        "shrink-0 text-sm font-bold tabular-nums sm:text-base",
+                        isIncome
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-rose-700 dark:text-rose-400"
+                      )}
+                    >
+                      {isIncome ? "+" : "-"}
+                      {formatBDT(tx.amountMinor, useBengaliDigits)}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Upcoming Dues */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <div>
+              <CardTitle>চলমান বাকি ও দেনা</CardTitle>
+              <CardDescription>আসন্ন পরিশোধ ও আদায়ের তালিকা</CardDescription>
+            </div>
+            <Button variant="ghost" size="sm" asChild className="text-primary">
+              <Link href="/dues">
+                <span>সব দেখুন</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {data.upcomingDues.length === 0 ? (
+              <div className="rounded-xl bg-secondary/40 p-6 text-center text-sm text-muted-foreground">
+                অভিনন্দন! আপনার কোনো বাকি বা দেনা নেই।
+              </div>
+            ) : (
+              data.upcomingDues.map((due) => {
+                const isReceivable = due.direction === "RECEIVABLE";
+                const overdue = isOverdueInDhaka(due.dueDate);
+                return (
+                  <div
+                    key={due.id}
+                    className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-background/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold">
+                          {due.counterpartyName}
+                        </span>
+                        <Badge variant={isReceivable ? "receivable" : "payable"}>
+                          {DUE_DIRECTION_SHORT_LABELS[due.direction]}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          {DUE_STATUS_SHORT_LABELS[due.status]}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {due.dueDate ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1",
+                              overdue && "font-medium text-rose-600 dark:text-rose-400"
+                            )}
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            {formatDhakaDate(due.dueDate, useBengaliDigits)}
+                            {overdue && " (মেয়াদোত্তীর্ণ)"}
+                          </span>
+                        ) : (
+                          <span>তারিখ নির্ধারিত নয়</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
+                      <div
+                        className={cn(
+                          "text-sm font-bold tabular-nums sm:text-base",
+                          isReceivable
+                            ? "text-sky-700 dark:text-sky-400"
+                            : "text-amber-700 dark:text-amber-400"
+                        )}
+                      >
+                        {formatBDT(due.remainingMinor, useBengaliDigits)}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="min-h-[34px] h-8 rounded-lg px-2.5 text-xs"
+                        onClick={() => openPaymentDrawer(due)}
+                      >
+                        পরিশোধ যোগ
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
