@@ -153,14 +153,21 @@ export function getDhakaPeriodRange(
 
   if (mode === "day") {
     const match = rawValue?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const year = match ? Number(match[1]) : nowParts.year;
-    const month = match ? Number(match[2]) : nowParts.month;
-    const day = match ? Number(match[3]) : nowParts.day;
+    let year = match ? Number(match[1]) : nowParts.year;
+    let month = match ? Number(match[2]) : nowParts.month;
+    let day = match ? Number(match[3]) : nowParts.day;
+    const validMonthInit = Math.min(12, Math.max(1, month));
+    const maxDay = getDaysInMonth(year, validMonthInit);
+    const validDayInit = Math.min(maxDay, Math.max(1, day));
+    let iso = `${String(year).padStart(4, "0")}-${String(validMonthInit).padStart(2, "0")}-${String(validDayInit).padStart(2, "0")}`;
+    if (iso > nowParts.isoDate) {
+      year = nowParts.year;
+      month = nowParts.month;
+      day = nowParts.day;
+      iso = nowParts.isoDate;
+    }
     const validMonth = Math.min(12, Math.max(1, month));
-    const maxDay = getDaysInMonth(year, validMonth);
-    const validDay = Math.min(maxDay, Math.max(1, day));
-
-    const iso = `${String(year).padStart(4, "0")}-${String(validMonth).padStart(2, "0")}-${String(validDay).padStart(2, "0")}`;
+    const validDay = Math.min(getDaysInMonth(year, validMonth), Math.max(1, day));
     const startUtc = new Date(`${iso}T00:00:00.000${DHAKA_OFFSET}`);
     const endUtc = new Date(startUtc.getTime() + 24 * 60 * 60 * 1000);
 
@@ -182,7 +189,7 @@ export function getDhakaPeriodRange(
   if (mode === "year") {
     const match = rawValue?.match(/^(\d{4})$/);
     const year = match ? Number(match[1]) : nowParts.year;
-    const validYear = Math.min(2100, Math.max(2000, year));
+    const validYear = Math.min(nowParts.year, Math.max(2000, year));
     const iso = String(validYear).padStart(4, "0");
     const nextIso = String(validYear + 1).padStart(4, "0");
 
@@ -203,10 +210,16 @@ export function getDhakaPeriodRange(
 
   // Default: month
   const match = rawValue?.match(/^(\d{4})-(\d{2})$/);
-  const year = match ? Number(match[1]) : nowParts.year;
-  const month = match ? Number(match[2]) : nowParts.month;
-  const validMonth = Math.min(12, Math.max(1, month));
-  const iso = `${String(year).padStart(4, "0")}-${String(validMonth).padStart(2, "0")}`;
+  let year = match ? Number(match[1]) : nowParts.year;
+  let month = match ? Number(match[2]) : nowParts.month;
+  let validMonth = Math.min(12, Math.max(1, month));
+  let iso = `${String(year).padStart(4, "0")}-${String(validMonth).padStart(2, "0")}`;
+  if (iso > nowParts.isoMonth) {
+    year = nowParts.year;
+    month = nowParts.month;
+    validMonth = month;
+    iso = nowParts.isoMonth;
+  }
 
   const nextYear = validMonth === 12 ? year + 1 : year;
   const nextMonth = validMonth === 12 ? 1 : validMonth + 1;

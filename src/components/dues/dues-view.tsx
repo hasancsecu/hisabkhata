@@ -77,6 +77,10 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<DueRecordItem | null>(null);
+  const [deletePaymentTarget, setDeletePaymentTarget] = React.useState<{
+    dueCounterparty: string;
+    payment: DuePaymentItem;
+  } | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
 
   const filteredItems = React.useMemo(() => {
@@ -107,14 +111,16 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
     });
   };
 
-  const handleDeletePayment = (paymentId: string) => {
+  const handleConfirmDeletePayment = () => {
+    if (!deletePaymentTarget) return;
     startDelete(async () => {
-      const res = await deleteDuePaymentAction(paymentId);
+      const res = await deleteDuePaymentAction(deletePaymentTarget.payment.id);
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
       toast.success(res.message ?? "পরিশোধের এন্ট্রি মোছা হয়েছে");
+      setDeletePaymentTarget(null);
     });
   };
 
@@ -142,7 +148,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
 
       {/* Summary Banner */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-sky-200/70 bg-sky-50/40 dark:border-sky-900/50 dark:bg-sky-950/30">
+        <Card className="border-sky-200/70 bg-sky-50/40 dark:border-sky-500/25 dark:bg-gradient-to-br dark:from-sky-500/[0.13] dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-sky-800 dark:text-sky-300 sm:text-xs">
               মোট পাওনা
@@ -152,7 +158,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-amber-200/70 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/30">
+        <Card className="border-amber-200/70 bg-amber-50/40 dark:border-amber-500/25 dark:bg-gradient-to-br dark:from-amber-500/[0.13] dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-amber-800 dark:text-amber-300 sm:text-xs">
               মোট দেনা
@@ -443,7 +449,12 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                             className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
                             aria-label="কিস্তি মুছুন"
                             disabled={isDeleting}
-                            onClick={() => handleDeletePayment(p.id)}
+                            onClick={() =>
+                              setDeletePaymentTarget({
+                                dueCounterparty: due.counterpartyName,
+                                payment: p,
+                              })
+                            }
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -481,6 +492,36 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>বাতিল</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteRecord} disabled={isDeleting}>
+              {isDeleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Payment Confirmation */}
+      <AlertDialog
+        open={Boolean(deletePaymentTarget)}
+        onOpenChange={(open) => !open && setDeletePaymentTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>কিস্তি/পরিশোধের এন্ট্রি মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deletePaymentTarget && (
+                <>
+                  <strong>{deletePaymentTarget.dueCounterparty}</strong>-এর{" "}
+                  <strong className="tabular-nums">
+                    {formatBDT(deletePaymentTarget.payment.amountMinor, useBengaliDigits)}
+                  </strong>{" "}
+                  ({formatDhakaDate(deletePaymentTarget.payment.paidAt, useBengaliDigits)})
+                  পরিশোধের রেকর্ডটি মুছে যাবে এবং মোট বাকি স্বয়ংক্রিয়ভাবে সমন্বয় হবে।
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDeletePayment} disabled={isDeleting}>
               {isDeleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
             </AlertDialogAction>
           </AlertDialogFooter>

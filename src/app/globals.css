@@ -56,25 +56,26 @@
 }
 
 .dark {
-  --background: #0b1120;
-  --foreground: #f1f5f9;
-  --card: #111a2e;
-  --card-foreground: #f1f5f9;
-  --popover: #111a2e;
-  --popover-foreground: #f1f5f9;
+  --background: #090b0f;
+  --foreground: #f4f6fa;
+  --card: #12161d;
+  --card-foreground: #f4f6fa;
+  --popover: #171c25;
+  --popover-foreground: #f4f6fa;
   --primary: #10b981;
-  --primary-foreground: #022c22;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #064e3b;
-  --accent-foreground: #a7f3d0;
+  --primary-foreground: #032216;
+  --secondary: #1b212c;
+  --secondary-foreground: #e6ebf2;
+  --muted: #1a202b;
+  --muted-foreground: #9aa5b5;
+  --accent: #0f2d23;
+  --accent-foreground: #34d399;
   --destructive: #f43f5e;
   --destructive-foreground: #ffffff;
-  --border: #1e293b;
-  --input: #334155;
-  --ring: #10b981;
+  --border: #232a37;
+  --input: #2d3545;
+  --ring: #34d399;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -113,4 +114,51 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Modern shimmer skeleton loader */
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--muted) 92%, var(--border));
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer {
+  background-color: #191f2a;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none;
+    display: none;
+  }
 }

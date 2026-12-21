@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBDT, minorToInputString } from "@/lib/currency";
-import { toDhakaISODate } from "@/lib/timezone";
+import { getTodayDhakaISO, toDhakaISODate } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 
 interface DueDrawerProps {
@@ -196,8 +196,13 @@ export function DueDrawer({
             <Input
               id="due-date"
               type="date"
+              max={getTodayDhakaISO()}
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={(e) => {
+                const max = getTodayDhakaISO();
+                const next = e.target.value;
+                setDueDate(next && next > max ? max : next);
+              }}
             />
           </div>
 

@@ -37,9 +37,26 @@ interface ReportsViewProps {
 
 export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
   const router = useRouter();
+  const todayISO = getTodayDhakaISO();
+  const currentMonthISO = getCurrentMonthDhakaISO();
+  const currentYearISO = getCurrentYearDhakaISO();
+  const maxPeriodValue =
+    data.mode === "day"
+      ? todayISO
+      : data.mode === "year"
+        ? currentYearISO
+        : currentMonthISO;
+  const isAtMaxPeriod = data.value >= maxPeriodValue;
 
   const navigate = (nextMode: ReportMode, nextValue: string) => {
-    router.push(`/reports?mode=${nextMode}&value=${encodeURIComponent(nextValue)}`);
+    const modeMax =
+      nextMode === "day"
+        ? todayISO
+        : nextMode === "year"
+          ? currentYearISO
+          : currentMonthISO;
+    const clampedValue = nextValue > modeMax ? modeMax : nextValue;
+    router.push(`/reports?mode=${nextMode}&value=${encodeURIComponent(clampedValue)}`);
   };
 
   const handleModeChange = (nextMode: ReportMode) => {
@@ -117,6 +134,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
               {data.mode === "day" && (
                 <Input
                   type="date"
+                  max={todayISO}
                   value={data.value}
                   onChange={(e) => e.target.value && navigate("day", e.target.value)}
                   className="max-w-[170px] min-h-[38px] text-xs"
@@ -126,6 +144,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
               {data.mode === "month" && (
                 <Input
                   type="month"
+                  max={currentMonthISO}
                   value={data.value}
                   onChange={(e) => e.target.value && navigate("month", e.target.value)}
                   className="max-w-[170px] min-h-[38px] text-xs"
@@ -136,7 +155,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
                 <Input
                   type="number"
                   min={2000}
-                  max={2100}
+                  max={Number(currentYearISO)}
                   value={data.value}
                   onChange={(e) => {
                     if (/^\d{4}$/.test(e.target.value)) {
@@ -153,6 +172,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
               variant="outline"
               size="icon"
               onClick={() => handleShift(1)}
+              disabled={isAtMaxPeriod}
               aria-label="পরের সময়কাল"
             >
               <ChevronRight className="h-5 w-5" />
@@ -163,7 +183,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
 
       {/* KPI Summary Grid */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        <Card className="border-emerald-200/70 dark:border-emerald-900/50">
+        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-gradient-to-br dark:from-emerald-500/[0.12] dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট আয়</span>
@@ -175,7 +195,7 @@ export function ReportsView({ data, useBengaliDigits }: ReportsViewProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-rose-200/70 dark:border-rose-900/50">
+        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-gradient-to-br dark:from-rose-500/[0.12] dark:to-card">
           <CardContent className="p-3.5 sm:p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">মোট ব্যয়</span>

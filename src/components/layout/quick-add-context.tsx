@@ -111,7 +111,7 @@ export function QuickAddProvider({
             <button
               type="button"
               onClick={() => openTransactionDrawer({ type: "INCOME" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-emerald-800/60 dark:bg-emerald-950/50"
+              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-emerald-500/30 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:to-[#12161d]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
                 <ArrowDownLeft className="h-5 w-5" />
@@ -129,7 +129,7 @@ export function QuickAddProvider({
             <button
               type="button"
               onClick={() => openTransactionDrawer({ type: "EXPENSE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-rose-800/60 dark:bg-rose-950/50"
+              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-rose-500/30 dark:bg-gradient-to-br dark:from-rose-500/15 dark:to-[#12161d]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
                 <ArrowUpRight className="h-5 w-5" />
@@ -147,7 +147,7 @@ export function QuickAddProvider({
             <button
               type="button"
               onClick={() => openDueDrawer({ direction: "RECEIVABLE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-sky-200 bg-sky-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-sky-800/60 dark:bg-sky-950/50"
+              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-sky-200 bg-sky-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-sky-500/30 dark:bg-gradient-to-br dark:from-sky-500/15 dark:to-[#12161d]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white">
                 <HandCoins className="h-5 w-5" />
@@ -165,7 +165,7 @@ export function QuickAddProvider({
             <button
               type="button"
               onClick={() => openDueDrawer({ direction: "PAYABLE" })}
-              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-amber-800/60 dark:bg-amber-950/50"
+              className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left transition-transform active:scale-[0.98] dark:border-amber-500/30 dark:bg-gradient-to-br dark:from-amber-500/15 dark:to-[#12161d]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 text-white">
                 <ReceiptText className="h-5 w-5" />

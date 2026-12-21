@@ -155,8 +155,13 @@ export function PaymentDrawer({
             <Input
               id="pay-date"
               type="date"
+              max={getTodayDhakaISO()}
               value={paidAt}
-              onChange={(e) => setPaidAt(e.target.value)}
+              onChange={(e) => {
+                const max = getTodayDhakaISO();
+                const next = e.target.value;
+                setPaidAt(next && next > max ? max : next);
+              }}
             />
           </div>
 

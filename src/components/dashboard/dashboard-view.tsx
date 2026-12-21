@@ -34,6 +34,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardSummary } from "@/lib/data";
 import {
   DUE_DIRECTION_SHORT_LABELS,
@@ -107,7 +108,7 @@ export function DashboardView({
             size="sm"
             variant="outline"
             onClick={() => openDueDrawer({ direction: "RECEIVABLE" })}
-            className="border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950/50"
+            className="border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-500/35 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
           >
             <HandCoins className="h-4 w-4" />
             <span>পাওনা</span>
@@ -116,7 +117,7 @@ export function DashboardView({
             size="sm"
             variant="outline"
             onClick={() => openDueDrawer({ direction: "PAYABLE" })}
-            className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/50"
+            className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
           >
             <ReceiptText className="h-4 w-4" />
             <span>দেনা</span>
@@ -127,7 +128,7 @@ export function DashboardView({
       {/* 6 Core KPI Cards — 2 columns compact grid on mobile, 3 on desktop */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
         {/* মোট আয় */}
-        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-900/50 dark:from-emerald-950/40 dark:to-card">
+        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-500/25 dark:from-emerald-500/[0.13] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 sm:text-sm">
@@ -147,7 +148,7 @@ export function DashboardView({
         </Card>
 
         {/* মোট ব্যয় */}
-        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-900/50 dark:from-rose-950/40 dark:to-card">
+        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-500/25 dark:from-rose-500/[0.13] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-rose-800 dark:text-rose-300 sm:text-sm">
@@ -197,7 +198,7 @@ export function DashboardView({
         </Card>
 
         {/* আমি পাব (পাওনা) */}
-        <Card className="border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card dark:border-sky-900/50 dark:from-sky-950/40 dark:to-card">
+        <Card className="border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card dark:border-sky-500/25 dark:from-sky-500/[0.13] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-sky-800 dark:text-sky-300 sm:text-sm">
@@ -219,7 +220,7 @@ export function DashboardView({
         </Card>
 
         {/* আমি দেব (দেনা) */}
-        <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card dark:border-amber-900/50 dark:from-amber-950/40 dark:to-card">
+        <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card dark:border-amber-500/25 dark:from-amber-500/[0.13] dark:via-card dark:to-card">
           <CardContent className="p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-amber-800 dark:text-amber-300 sm:text-sm">
@@ -303,7 +304,7 @@ export function DashboardView({
             </div>
           ) : (
             <div className="h-56 w-full sm:h-64">
-              {mounted && (
+              {mounted ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.last7DaysChart}
@@ -369,6 +370,26 @@ export function DashboardView({
                     />
                   </BarChart>
                 </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-end justify-between gap-2 px-3 pb-4 pt-6 sm:gap-4 sm:px-6">
+                  {[
+                    ["h-14", "h-9"],
+                    ["h-24", "h-14"],
+                    ["h-12", "h-20"],
+                    ["h-28", "h-16"],
+                    ["h-20", "h-12"],
+                    ["h-32", "h-18"],
+                    ["h-16", "h-10"],
+                  ].map(([h1, h2], idx) => (
+                    <div key={idx} className="flex flex-1 flex-col items-center gap-2">
+                      <div className="flex items-end gap-1 sm:gap-1.5">
+                        <Skeleton className={`w-2.5 rounded-t-md sm:w-5 ${h1}`} />
+                        <Skeleton className={`w-2.5 rounded-t-md sm:w-5 ${h2}`} />
+                      </div>
+                      <Skeleton className="h-2.5 w-8 sm:w-10" />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}

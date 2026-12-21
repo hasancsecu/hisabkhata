@@ -21,6 +21,16 @@ import { logoutAction, updateSettingsAction } from "@/actions/auth";
 import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
 import { usePwaInstall } from "@/components/pwa/pwa-provider";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,6 +64,8 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
   const [catName, setCatName] = React.useState("");
   const [catType, setCatType] = React.useState<TransactionType>("EXPENSE");
   const [catColor, setCatColor] = React.useState<string>(CATEGORY_COLOR_PALETTE[0]);
+  const [deleteCategoryTarget, setDeleteCategoryTarget] =
+    React.useState<CategoryOption | null>(null);
   const [isSavingCat, startSaveCat] = React.useTransition();
 
   React.useEffect(() => {
@@ -93,14 +105,16 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
     });
   };
 
-  const handleDeleteCategory = (id: string) => {
+  const handleConfirmDeleteCategory = () => {
+    if (!deleteCategoryTarget) return;
     startSaveCat(async () => {
-      const res = await deleteCategoryAction(id);
+      const res = await deleteCategoryAction(deleteCategoryTarget.id);
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
       toast.success(res.message ?? "ক্যাটাগরি মুছে ফেলা হয়েছে");
+      setDeleteCategoryTarget(null);
     });
   };
 
@@ -306,7 +320,7 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
                   <span>{cat.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleDeleteCategory(cat.id)}
+                    onClick={() => setDeleteCategoryTarget(cat)}
                     aria-label={`${cat.name} মুছুন`}
                     disabled={isSavingCat}
                     className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
@@ -336,7 +350,7 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
                   <span>{cat.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleDeleteCategory(cat.id)}
+                    onClick={() => setDeleteCategoryTarget(cat)}
                     aria-label={`${cat.name} মুছুন`}
                     disabled={isSavingCat}
                     className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
@@ -410,6 +424,37 @@ export function SettingsView({ user, categories }: SettingsViewProps) {
           </form>
         </CardContent>
       </Card>
+
+      {/* Delete Category Confirmation */}
+      <AlertDialog
+        open={Boolean(deleteCategoryTarget)}
+        onOpenChange={(open) => !open && setDeleteCategoryTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>ক্যাটাগরি মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteCategoryTarget && (
+                <>
+                  <strong>{deleteCategoryTarget.name}</strong> (
+                  {deleteCategoryTarget.type === "INCOME" ? "আয়" : "ব্যয়"}) ক্যাটাগরিটি
+                  মুছে যাবে। এই ক্যাটাগরির পূর্বের লেনদেনগুলো নিরাপদ থাকবে, তবে
+                  ক্যাটাগরিবিহীন হিসেবে দেখাবে।
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isSavingCat}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeleteCategory}
+              disabled={isSavingCat}
+            >
+              {isSavingCat ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

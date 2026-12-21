@@ -162,7 +162,7 @@ function ShellInner({
       {/* Main Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-md sm:h-16 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-md dark:bg-[#0e1218]/90 sm:h-16 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="flex items-center gap-2 md:hidden shrink-0">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
@@ -203,7 +203,7 @@ function ShellInner({
         type="button"
         onClick={openChooser}
         aria-label="নতুন এন্ট্রি যোগ করুন"
-        className="fixed bottom-[76px] right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-900/20 transition-transform active:scale-95 hover:bg-primary/90 mb-safe md:hidden"
+        className="fixed bottom-[76px] right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-900/25 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_10px_28px_-6px_rgba(16,185,129,0.45)] mb-safe md:hidden"
       >
         <Plus className="h-5 w-5" />
         <span>নতুন এন্ট্রি</span>
@@ -212,7 +212,7 @@ function ShellInner({
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="মোবাইল নেভিগেশন"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md pb-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md dark:bg-[#0e1218]/95 pb-safe md:hidden"
       >
         <div className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => {

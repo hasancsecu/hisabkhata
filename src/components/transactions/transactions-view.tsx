@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatBDT, formatDigits } from "@/lib/currency";
-import { formatDhakaDate } from "@/lib/timezone";
+import { formatDhakaDate, getCurrentMonthDhakaISO } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 
 export interface TransactionItem {
@@ -157,7 +157,7 @@ export function TransactionsView({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card className="border-emerald-200/70 dark:border-emerald-900/50">
+        <Card className="border-emerald-200/70 dark:border-emerald-500/25 dark:bg-gradient-to-br dark:from-emerald-500/[0.12] dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-muted-foreground sm:text-xs">মোট আয়</div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-lg">
@@ -165,7 +165,7 @@ export function TransactionsView({
             </div>
           </CardContent>
         </Card>
-        <Card className="border-rose-200/70 dark:border-rose-900/50">
+        <Card className="border-rose-200/70 dark:border-rose-500/25 dark:bg-gradient-to-br dark:from-rose-500/[0.12] dark:to-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-[11px] text-muted-foreground sm:text-xs">মোট ব্যয়</div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400 sm:text-lg">
@@ -264,8 +264,13 @@ export function TransactionsView({
 
             <Input
               type="month"
+              max={getCurrentMonthDhakaISO()}
               value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
+              onChange={(e) => {
+                const max = getCurrentMonthDhakaISO();
+                const next = e.target.value;
+                setMonthFilter(next && next > max ? max : next);
+              }}
               aria-label="মাস নির্বাচন করুন"
             />
           </div>

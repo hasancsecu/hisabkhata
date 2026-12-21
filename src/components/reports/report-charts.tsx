@@ -17,6 +17,7 @@ import {
 import type { ReportData } from "@/lib/data";
 import { formatBDT, formatBDTCompact, formatDigits } from "@/lib/currency";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ReportChartsProps {
   data: ReportData;
@@ -50,7 +51,7 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
             </div>
           ) : (
             <div className="h-64 w-full sm:h-72">
-              {mounted && (
+              {mounted ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.series}
@@ -123,6 +124,14 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                     />
                   </BarChart>
                 </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-end justify-between gap-2 px-3 pb-6 pt-8 sm:gap-3 sm:px-6">
+                  {["h-20", "h-32", "h-14", "h-28", "h-36", "h-18", "h-24", "h-12"].map(
+                    (h, i) => (
+                      <Skeleton key={i} className={`w-full max-w-[26px] rounded-t-md ${h}`} />
+                    )
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -173,7 +182,7 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
           ) : (
             <div className="space-y-3">
               <div className="h-48 w-full">
-                {mounted && (
+                {mounted ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -205,6 +214,13 @@ export function ReportCharts({ data, useBengaliDigits }: ReportChartsProps) {
                       />
                     </PieChart>
                   </ResponsiveContainer>
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <div className="relative flex h-40 w-40 items-center justify-center">
+                      <Skeleton className="h-40 w-40 rounded-full" />
+                      <div className="absolute h-20 w-20 rounded-full bg-card" />
+                    </div>
+                  </div>
                 )}
               </div>
 

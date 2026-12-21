@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { MAX_AMOUNT_MINOR } from "./constants";
 import { parseAmountToMinor } from "./currency";
+import { getTodayDhakaISO } from "./timezone";
+
+const isNotFutureDhakaDate = (val: string) => val.slice(0, 10) <= getTodayDhakaISO();
 
 export const loginSchema = z.object({
   email: z
@@ -69,7 +72,8 @@ export const transactionSchema = z.object({
   occurredAt: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন"),
+    .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন")
+    .refine(isNotFutureDhakaDate, "ভবিষ্যতের তারিখ নির্বাচন করা যাবে না"),
   note: z.string().trim().max(300, "নোট সর্বোচ্চ ৩০০ অক্ষরের হতে পারে").optional().default(""),
 });
 
@@ -98,6 +102,10 @@ export const dueRecordSchema = z.object({
     .refine(
       (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
       "সঠিক পরিশোধের তারিখ নির্বাচন করুন"
+    )
+    .refine(
+      (val) => !val || isNotFutureDhakaDate(val),
+      "ভবিষ্যতের তারিখ নির্বাচন করা যাবে না"
     ),
   note: z.string().trim().max(300, "নোট সর্বোচ্চ ৩০০ অক্ষরের হতে পারে").optional().default(""),
 });
@@ -108,7 +116,8 @@ export const duePaymentSchema = z.object({
   paidAt: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন"),
+    .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "সঠিক তারিখ নির্বাচন করুন")
+    .refine(isNotFutureDhakaDate, "ভবিষ্যতের তারিখ নির্বাচন করা যাবে না"),
   note: z.string().trim().max(250, "নোট সর্বোচ্চ ২৫০ অক্ষরের হতে পারে").optional().default(""),
 });
 

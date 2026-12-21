@@ -228,8 +228,13 @@ export function TransactionDrawer({
             <Input
               id="tx-date"
               type="date"
+              max={getTodayDhakaISO()}
               value={occurredAt}
-              onChange={(e) => setOccurredAt(e.target.value)}
+              onChange={(e) => {
+                const max = getTodayDhakaISO();
+                const next = e.target.value;
+                setOccurredAt(next && next > max ? max : next);
+              }}
             />
             {fieldErrors.occurredAt && (
               <p className="text-xs text-rose-600 dark:text-rose-400">{fieldErrors.occurredAt}</p>

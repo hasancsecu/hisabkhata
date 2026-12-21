@@ -5,7 +5,7 @@ import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh flex flex-col bg-gradient-to-b from-emerald-50/70 via-background to-background dark:from-emerald-950/20 dark:via-background dark:to-background">
+    <div className="min-h-dvh flex flex-col bg-gradient-to-b from-emerald-50/70 via-background to-background dark:from-[#0c211b] dark:via-[#090b0f] dark:to-[#090b0f]">
       <header className="flex items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/login" className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
