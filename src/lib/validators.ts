@@ -150,6 +150,47 @@ export const settingsSchema = z.object({
   useBengaliDigits: z.boolean(),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "ইমেইল দিন")
+    .email("সঠিক ইমেইল ঠিকানা লিখুন")
+    .toLowerCase(),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(1, "রিসেট টোকেন পাওয়া যায়নি"),
+    password: z
+      .string()
+      .min(6, "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
+      .max(100, "পাসওয়ার্ড অনেক বড়"),
+    confirmPassword: z.string().min(1, "নতুন পাসওয়ার্ড নিশ্চিত করুন"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "দুটি পাসওয়ার্ড মেলেনি",
+    path: ["confirmPassword"],
+  });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "বর্তমান পাসওয়ার্ড দিন"),
+    newPassword: z
+      .string()
+      .min(6, "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
+      .max(100, "পাসওয়ার্ড অনেক বড়"),
+    confirmPassword: z.string().min(1, "নতুন পাসওয়ার্ড নিশ্চিত করুন"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "নতুন দুটি পাসওয়ার্ড মেলেনি",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "নতুন পাসওয়ার্ড বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে",
+    path: ["newPassword"],
+  });
+
 export const investmentCategorySchema = z.object({
   name: z
     .string()

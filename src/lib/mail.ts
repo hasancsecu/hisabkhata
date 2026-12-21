@@ -1,0 +1,97 @@
+import nodemailer, { type Transporter } from "nodemailer";
+import { APP_NAME } from "./constants";
+
+let cachedTransporter: Transporter | null = null;
+
+function getTransporter(): Transporter {
+  const user = process.env.GMAIL_USER?.trim();
+  const rawPass = process.env.GMAIL_APP_PASSWORD?.trim();
+  const pass = rawPass ? rawPass.replace(/\s+/g, "") : "";
+
+  if (!user || !pass) {
+    throw new Error("GMAIL_USER or GMAIL_APP_PASSWORD is not configured.");
+  }
+
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    });
+  }
+
+  return cachedTransporter;
+}
+
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  name: string;
+  resetUrl: string;
+}): Promise<void> {
+  const { to, name, resetUrl } = params;
+  const fromEmail = process.env.GMAIL_USER?.trim();
+  const transporter = getTransporter();
+
+  const safeName = name
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const html = `
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px 12px;background:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+    <tr>
+      <td style="background:#059669;padding:22px 24px;color:#ffffff;">
+        <div style="font-size:20px;font-weight:700;">${APP_NAME}</div>
+        <div style="font-size:12px;opacity:.9;margin-top:2px;">পাসওয়ার্ড রিসেট অনুরোধ</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        <p style="margin:0 0 12px;font-size:15px;">আসসালামু আলাইকুম <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#334155;">
+          আপনার ${APP_NAME} অ্যাকাউন্টের পাসওয়ার্ড রিসেট করার অনুরোধ পাওয়া গেছে। নতুন পাসওয়ার্ড সেট করতে নিচের বাটনে ক্লিক করুন:
+        </p>
+        <p style="margin:0 0 20px;text-align:center;">
+          <a href="${resetUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 28px;border-radius:10px;">
+            নতুন পাসওয়ার্ড সেট করুন
+          </a>
+        </p>
+        <p style="margin:0 0 10px;font-size:12px;line-height:1.6;color:#64748b;">
+          এই লিংকটি <strong>৩০ মিনিটের</strong> জন্য বৈধ এবং শুধুমাত্র একবার ব্যবহার করা যাবে।
+        </p>
+        <p style="margin:0 0 16px;font-size:12px;line-height:1.6;color:#64748b;">
+          বাটন কাজ না করলে নিচের লিংকটি ব্রাউজারে কপি করে খুলুন:<br />
+          <a href="${resetUrl}" style="color:#059669;word-break:break-all;">${resetUrl}</a>
+        </p>
+        <hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;" />
+        <p style="margin:0;font-size:12px;color:#64748b;">
+          আপনি যদি এই অনুরোধ না করে থাকেন, তাহলে এই ইমেইলটি উপেক্ষা করুন — আপনার বর্তমান পাসওয়ার্ড নিরাপদ থাকবে।
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  const text = [
+    `আসসালামু আলাইকুম ${name},`,
+    "",
+    `আপনার ${APP_NAME} অ্যাকাউন্টের পাসওয়ার্ড রিসেট করতে নিচের লিংকে যান:`,
+    resetUrl,
+    "",
+    "এই লিংকটি ৩০ মিনিটের জন্য বৈধ এবং একবারই ব্যবহার করা যাবে।",
+    "আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।",
+  ].join("\n");
+
+  await transporter.sendMail({
+    from: `"${APP_NAME}" <${fromEmail}>`,
+    to,
+    subject: `${APP_NAME} — পাসওয়ার্ড রিসেট লিংক`,
+    text,
+    html,
+  });
+}

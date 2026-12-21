@@ -30,6 +30,7 @@ import {
   updateInvestmentCategoryAction,
 } from "@/actions/investment-categories";
 import { usePwaInstall } from "@/components/pwa/pwa-provider";
+import { ChangePasswordCard } from "@/components/settings/change-password-card";
 import type { CategoryOption } from "@/components/transactions/transaction-drawer";
 import type { InvestmentCategoryOption } from "@/components/investments/investment-drawer";
 import {
@@ -313,6 +314,9 @@ export function SettingsView({
           </form>
         </CardContent>
       </Card>
+
+      {/* Change Password Card */}
+      <ChangePasswordCard />
 
       {/* Theme Selector */}
       <Card>

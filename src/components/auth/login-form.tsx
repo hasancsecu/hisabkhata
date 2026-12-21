@@ -91,7 +91,15 @@ export function LoginForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="login-password">পাসওয়ার্ড</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="login-password">পাসওয়ার্ড</Label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                পাসওয়ার্ড ভুলে গেছেন?
+              </Link>
+            </div>
             <div className="relative">
               <Input
                 id="login-password"
