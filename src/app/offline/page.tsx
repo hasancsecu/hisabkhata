@@ -14,7 +14,7 @@ export default function OfflinePage() {
     setChecking(true);
     setStatusMsg(null);
     try {
-      const res = await fetch(`/api/health?t=${Date.now()}`, { cache: "no-store" });
+      const res = await fetch(`/api/health?ping=1&t=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
         window.location.replace("/");
         return;

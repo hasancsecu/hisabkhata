@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getReportData } from "@/lib/data";
+import { getReportData, getUserInvestmentCategories } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getDhakaPeriodRange, type ReportMode } from "@/lib/timezone";
 import { PrintReportView } from "@/components/reports/print-report-view";
@@ -26,7 +26,7 @@ export default async function PrintReportPage({ searchParams }: PrintReportPageP
 
   const range = getDhakaPeriodRange(mode, params.value, user.useBengaliDigits);
 
-  const [data, investments] = await Promise.all([
+  const [data, investments, invCategories] = await Promise.all([
     getReportData(user.id, mode, range.value, user.useBengaliDigits),
     prisma.investment.findMany({
       where: {
@@ -37,11 +37,20 @@ export default async function PrintReportPage({ searchParams }: PrintReportPageP
         },
       },
       orderBy: [{ investedAt: "desc" }, { createdAt: "desc" }],
-      include: {
-        category: { select: { name: true } },
+      select: {
+        id: true,
+        name: true,
+        institution: true,
+        categoryId: true,
+        amountMinor: true,
+        investedAt: true,
+        note: true,
       },
     }),
+    getUserInvestmentCategories(user.id),
   ]);
+
+  const invCatMap = new Map(invCategories.map((c) => [c.id, c.name]));
 
   return (
     <PrintReportView
@@ -50,7 +59,7 @@ export default async function PrintReportPage({ searchParams }: PrintReportPageP
         id: inv.id,
         name: inv.name,
         institution: inv.institution,
-        categoryName: inv.category?.name ?? null,
+        categoryName: inv.categoryId ? invCatMap.get(inv.categoryId) ?? null : null,
         amountMinor: inv.amountMinor,
         investedAt: inv.investedAt.toISOString(),
         note: inv.note,

@@ -116,7 +116,7 @@ const OFFLINE_HTML = `<!doctype html>
         btn.textContent = "সংযোগ যাচাই হচ্ছে...";
         status.textContent = "";
 
-        fetch("/api/health?t=" + Date.now(), { cache: "no-store" })
+        fetch("/api/health?ping=1&t=" + Date.now(), { cache: "no-store" })
           .then(function (res) {
             if (res.ok) {
               var target = window.location.pathname === "/offline" ? "/" : window.location.href;

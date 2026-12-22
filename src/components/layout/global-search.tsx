@@ -66,6 +66,7 @@ export function GlobalSearch({
     dues: [],
     investments: [],
   });
+  const searchCacheRef = React.useRef<Map<string, SearchResponse>>(new Map());
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -82,11 +83,19 @@ export function GlobalSearch({
     if (!open) {
       setQuery("");
       setResults({ transactions: [], dues: [], investments: [] });
+      searchCacheRef.current.clear();
       return;
     }
     const q = query.trim();
     if (!q) {
       setResults({ transactions: [], dues: [], investments: [] });
+      return;
+    }
+
+    const cached = searchCacheRef.current.get(q);
+    if (cached) {
+      setResults(cached);
+      setLoading(false);
       return;
     }
 
@@ -99,6 +108,7 @@ export function GlobalSearch({
         });
         if (res.ok) {
           const data = (await res.json()) as SearchResponse;
+          searchCacheRef.current.set(q, data);
           setResults(data);
         }
       } catch {
@@ -106,7 +116,7 @@ export function GlobalSearch({
       } finally {
         setLoading(false);
       }
-    }, 220);
+    }, 400);
 
     return () => {
       clearTimeout(timer);

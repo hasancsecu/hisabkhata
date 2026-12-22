@@ -86,7 +86,6 @@ export function ReportsView({
       }
       toast.success(res.message ?? "মুছে ফেলা হয়েছে");
       setDeleteTarget(null);
-      router.refresh();
     });
   };
 
@@ -174,7 +173,7 @@ export function ReportsView({
             </a>
           </Button>
           <Button asChild variant="default">
-            <Link href={pdfUrl}>
+            <Link href={pdfUrl} prefetch={false}>
               <FileText className="h-4 w-4" />
               <span>PDF এক্সপোর্ট</span>
             </Link>

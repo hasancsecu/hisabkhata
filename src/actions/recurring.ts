@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateRecurring } from "@/lib/cache";
+import { getUserCategories, getUserInvestmentCategories } from "@/lib/data";
 import {
   getCurrentMonthDhakaISO,
   getDhakaDateParts,
@@ -52,10 +53,11 @@ export async function saveRecurringRuleAction(
         : null;
 
     if (categoryId) {
-      const cat = await prisma.category.findFirst({
-        where: { id: categoryId, userId: user.id, type: parsed.data.kind === "INCOME" ? "INCOME" : "EXPENSE" },
-        select: { id: true },
-      });
+      const expectedType = parsed.data.kind === "INCOME" ? "INCOME" : "EXPENSE";
+      const categories = await getUserCategories(user.id);
+      const cat = categories.find(
+        (c) => c.id === categoryId && c.type === expectedType
+      );
       if (!cat) {
         return {
           ok: false,
@@ -66,10 +68,8 @@ export async function saveRecurringRuleAction(
     }
 
     if (investmentCategoryId) {
-      const cat = await prisma.investmentCategory.findFirst({
-        where: { id: investmentCategoryId, userId: user.id },
-        select: { id: true },
-      });
+      const invCategories = await getUserInvestmentCategories(user.id);
+      const cat = invCategories.find((c) => c.id === investmentCategoryId);
       if (!cat) {
         return {
           ok: false,
@@ -80,16 +80,8 @@ export async function saveRecurringRuleAction(
     }
 
     if (parsed.data.id) {
-      const existing = await prisma.recurringRule.findFirst({
+      const updated = await prisma.recurringRule.updateMany({
         where: { id: parsed.data.id, userId: user.id },
-        select: { id: true },
-      });
-      if (!existing) {
-        return { ok: false, error: "পুনরাবৃত্ত নিয়মটি খুঁজে পাওয়া যায়নি" };
-      }
-
-      await prisma.recurringRule.update({
-        where: { id: existing.id },
         data: {
           kind: parsed.data.kind,
           title: parsed.data.title,
@@ -101,8 +93,11 @@ export async function saveRecurringRuleAction(
           note: parsed.data.note,
         },
       });
+      if (updated.count === 0) {
+        return { ok: false, error: "পুনরাবৃত্ত নিয়মটি খুঁজে পাওয়া যায়নি" };
+      }
 
-      revalidatePath("/", "layout");
+      revalidateRecurring(user.id);
       return { ok: true, message: "পুনরাবৃত্ত নিয়ম হালনাগাদ হয়েছে" };
     }
 
@@ -120,7 +115,7 @@ export async function saveRecurringRuleAction(
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateRecurring(user.id);
     return { ok: true, message: "নতুন পুনরাবৃত্ত নিয়ম যোগ হয়েছে" };
   } catch (err) {
     console.error("saveRecurringRuleAction error:", err);
@@ -144,7 +139,7 @@ export async function toggleRecurringRuleAction(
       return { ok: false, error: "নিয়মটি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateRecurring(user.id);
     return {
       ok: true,
       message: active ? "পুনরাবৃত্ত নিয়মটি চালু করা হয়েছে" : "পুনরাবৃত্ত নিয়মটি বন্ধ করা হয়েছে",
@@ -167,7 +162,7 @@ export async function deleteRecurringRuleAction(ruleId: string): Promise<ActionR
       return { ok: false, error: "নিয়মটি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateRecurring(user.id);
     return { ok: true, message: "পুনরাবৃত্ত নিয়মটি মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteRecurringRuleAction error:", err);
@@ -247,7 +242,7 @@ export async function applyRecurringRuleAction(ruleId: string): Promise<ActionRe
       };
     }
 
-    revalidatePath("/", "layout");
+    revalidateRecurring(user.id, { applied: true });
     return { ok: true, message: "চলতি মাসের জন্য এন্ট্রিটি সফলভাবে যোগ হয়েছে" };
   } catch (err) {
     console.error("applyRecurringRuleAction error:", err);
@@ -290,7 +285,7 @@ export async function applyAllDueRecurringAction(): Promise<ActionResult<{ count
       };
     }
 
-    revalidatePath("/", "layout");
+    revalidateRecurring(user.id, { applied: true });
     return {
       ok: true,
       message: `${count}টি পুনরাবৃত্ত এন্ট্রি সফলভাবে যোগ করা হয়েছে`,

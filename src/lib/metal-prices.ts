@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "./cache";
 import { prisma } from "./prisma";
 
 export const GOLDR_URL = "https://www.goldr.org/";
@@ -141,6 +143,27 @@ export async function scrapeGoldrPrices(): Promise<{
   }
 }
 
+const getCachedLatestMetalPrice = unstable_cache(
+  async () => {
+    const existing = await prisma.metalPrice.findUnique({
+      where: { id: "latest" },
+    });
+    if (!existing) return null;
+    return {
+      gold21kOldSellBdt: existing.gold21kOldSellBdt,
+      silver21kBdt: existing.silver21kBdt,
+      sourceUrl: existing.sourceUrl,
+      sourceUpdatedAt: existing.sourceUpdatedAt,
+      fetchedAt: existing.fetchedAt.toISOString(),
+    };
+  },
+  ["metal-prices-latest"],
+  {
+    revalidate: 3600,
+    tags: [CACHE_TAGS.metalPrices()],
+  }
+);
+
 export async function syncAndSaveMetalPrices(): Promise<MetalPriceSnapshot> {
   const scraped = await scrapeGoldrPrices();
 
@@ -163,6 +186,8 @@ export async function syncAndSaveMetalPrices(): Promise<MetalPriceSnapshot> {
     },
   });
 
+  safeRevalidateTag(CACHE_TAGS.metalPrices());
+
   return {
     gold21kOldSellBdt: saved.gold21kOldSellBdt,
     silver21kBdt: saved.silver21kBdt,
@@ -175,12 +200,10 @@ export async function syncAndSaveMetalPrices(): Promise<MetalPriceSnapshot> {
 
 export async function getLatestMetalPrices(): Promise<MetalPriceSnapshot> {
   try {
-    const existing = await prisma.metalPrice.findUnique({
-      where: { id: "latest" },
-    });
+    const existing = await getCachedLatestMetalPrice();
 
     const isFresh =
-      existing && Date.now() - existing.fetchedAt.getTime() < STALE_MS;
+      existing && Date.now() - new Date(existing.fetchedAt).getTime() < STALE_MS;
 
     if (isFresh) {
       return {
@@ -188,7 +211,7 @@ export async function getLatestMetalPrices(): Promise<MetalPriceSnapshot> {
         silver21kBdt: existing.silver21kBdt,
         sourceUrl: existing.sourceUrl,
         sourceUpdatedAt: existing.sourceUpdatedAt,
-        fetchedAt: existing.fetchedAt.toISOString(),
+        fetchedAt: existing.fetchedAt,
         isLive: true,
       };
     }
@@ -204,7 +227,7 @@ export async function getLatestMetalPrices(): Promise<MetalPriceSnapshot> {
           silver21kBdt: existing.silver21kBdt,
           sourceUrl: existing.sourceUrl,
           sourceUpdatedAt: existing.sourceUpdatedAt,
-          fetchedAt: existing.fetchedAt.toISOString(),
+          fetchedAt: existing.fetchedAt,
           isLive: false,
         };
       }

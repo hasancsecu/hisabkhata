@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
+import { revalidateInvestments, revalidateTransactions } from "@/lib/cache";
+import { getUserCategories, getUserInvestmentCategories } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { parseDhakaDateInput } from "@/lib/timezone";
 import { investmentSchema, transactionSchema } from "@/lib/validators";
@@ -28,10 +29,10 @@ export async function POST(request: NextRequest) {
       const categoryId = parsed.data.categoryId?.trim() || null;
 
       if (categoryId) {
-        const cat = await prisma.category.findFirst({
-          where: { id: categoryId, userId: user.id, type: parsed.data.type },
-          select: { id: true },
-        });
+        const categories = await getUserCategories(user.id);
+        const cat = categories.find(
+          (c) => c.id === categoryId && c.type === parsed.data.type
+        );
         if (!cat) {
           return NextResponse.json(
             { ok: false, error: "ক্যাটাগরি পাওয়া যায়নি" },
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      revalidatePath("/", "layout");
+      revalidateTransactions(user.id);
       return NextResponse.json({ ok: true });
     }
 
@@ -67,10 +68,8 @@ export async function POST(request: NextRequest) {
       const categoryId = parsed.data.categoryId?.trim() || null;
 
       if (categoryId) {
-        const cat = await prisma.investmentCategory.findFirst({
-          where: { id: categoryId, userId: user.id },
-          select: { id: true },
-        });
+        const categories = await getUserInvestmentCategories(user.id);
+        const cat = categories.find((c) => c.id === categoryId);
         if (!cat) {
           return NextResponse.json(
             { ok: false, error: "বিনিয়োগ ক্যাটাগরি পাওয়া যায়নি" },
@@ -91,7 +90,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      revalidatePath("/", "layout");
+      revalidateInvestments(user.id);
       return NextResponse.json({ ok: true });
     }
 

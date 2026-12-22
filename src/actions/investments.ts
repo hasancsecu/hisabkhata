@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateInvestments } from "@/lib/cache";
+import { getUserInvestmentCategories } from "@/lib/data";
 import { parseDhakaDateInput } from "@/lib/timezone";
 import { extractFieldErrors, investmentSchema, type ActionResult } from "@/lib/validators";
 
@@ -32,10 +33,8 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
     const categoryId = parsed.data.categoryId?.trim() || null;
 
     if (categoryId) {
-      const cat = await prisma.investmentCategory.findFirst({
-        where: { id: categoryId, userId: user.id },
-        select: { id: true },
-      });
+      const categories = await getUserInvestmentCategories(user.id);
+      const cat = categories.find((c) => c.id === categoryId);
       if (!cat) {
         return {
           ok: false,
@@ -49,17 +48,8 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
     const institution = parsed.data.institution?.trim() || null;
 
     if (parsed.data.id) {
-      const existing = await prisma.investment.findFirst({
+      const updated = await prisma.investment.updateMany({
         where: { id: parsed.data.id, userId: user.id },
-        select: { id: true },
-      });
-
-      if (!existing) {
-        return { ok: false, error: "বিনিয়োগের রেকর্ডটি খুঁজে পাওয়া যায়নি" };
-      }
-
-      await prisma.investment.update({
-        where: { id: existing.id },
         data: {
           categoryId,
           name: parsed.data.name,
@@ -70,7 +60,11 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
         },
       });
 
-      revalidatePath("/", "layout");
+      if (updated.count === 0) {
+        return { ok: false, error: "বিনিয়োগের রেকর্ডটি খুঁজে পাওয়া যায়নি" };
+      }
+
+      revalidateInvestments(user.id);
       return { ok: true, message: "বিনিয়োগের তথ্য হালনাগাদ হয়েছে" };
     }
 
@@ -86,7 +80,7 @@ export async function saveInvestmentAction(input: InvestmentInput): Promise<Acti
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateInvestments(user.id);
     return { ok: true, message: "নতুন সঞ্চয়/বিনিয়োগ সফলভাবে যোগ হয়েছে" };
   } catch (err) {
     console.error("saveInvestmentAction error:", err);
@@ -106,7 +100,7 @@ export async function deleteInvestmentAction(investmentId: string): Promise<Acti
       return { ok: false, error: "বিনিয়োগের রেকর্ডটি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateInvestments(user.id);
     return { ok: true, message: "বিনিয়োগের রেকর্ড মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteInvestmentAction error:", err);

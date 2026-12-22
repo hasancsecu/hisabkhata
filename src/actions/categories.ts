@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateCategories } from "@/lib/cache";
 import { categorySchema, extractFieldErrors, type ActionResult } from "@/lib/validators";
 
 export async function createCategoryAction(input: {
@@ -51,7 +51,7 @@ export async function createCategoryAction(input: {
       select: { id: true, name: true, type: true, color: true },
     });
 
-    revalidatePath("/", "layout");
+    revalidateCategories(user.id);
     return { ok: true, message: "নতুন ক্যাটাগরি যোগ হয়েছে", data: created };
   } catch (err) {
     console.error("createCategoryAction error:", err);
@@ -112,7 +112,7 @@ export async function updateCategoryAction(input: {
       select: { id: true, name: true },
     });
 
-    revalidatePath("/", "layout");
+    revalidateCategories(user.id);
     return { ok: true, message: "ক্যাটাগরির নাম হালনাগাদ হয়েছে", data: updated };
   } catch (err) {
     console.error("updateCategoryAction error:", err);
@@ -147,7 +147,7 @@ export async function deleteCategoryAction(categoryId: string): Promise<ActionRe
 
     await prisma.category.delete({ where: { id: category.id } });
 
-    revalidatePath("/", "layout");
+    revalidateCategories(user.id);
     return { ok: true, message: "ক্যাটাগরি মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteCategoryAction error:", err);

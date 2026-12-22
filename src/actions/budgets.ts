@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateBudgets } from "@/lib/cache";
+import { getUserCategories } from "@/lib/data";
 import { budgetSchema, extractFieldErrors, type ActionResult } from "@/lib/validators";
 
 export interface BudgetInput {
@@ -25,10 +26,10 @@ export async function saveBudgetAction(input: BudgetInput): Promise<ActionResult
   }
 
   try {
-    const category = await prisma.category.findFirst({
-      where: { id: parsed.data.categoryId, userId: user.id, type: "EXPENSE" },
-      select: { id: true },
-    });
+    const categories = await getUserCategories(user.id);
+    const category = categories.find(
+      (c) => c.id === parsed.data.categoryId && c.type === "EXPENSE"
+    );
 
     if (!category) {
       return {
@@ -39,17 +40,8 @@ export async function saveBudgetAction(input: BudgetInput): Promise<ActionResult
     }
 
     if (parsed.data.id) {
-      const existing = await prisma.budget.findFirst({
+      const updated = await prisma.budget.updateMany({
         where: { id: parsed.data.id, userId: user.id },
-        select: { id: true },
-      });
-
-      if (!existing) {
-        return { ok: false, error: "বাজেট রেকর্ডটি পাওয়া যায়নি" };
-      }
-
-      await prisma.budget.update({
-        where: { id: existing.id },
         data: {
           categoryId: parsed.data.categoryId,
           month: parsed.data.month,
@@ -57,7 +49,11 @@ export async function saveBudgetAction(input: BudgetInput): Promise<ActionResult
         },
       });
 
-      revalidatePath("/", "layout");
+      if (updated.count === 0) {
+        return { ok: false, error: "বাজেট রেকর্ডটি পাওয়া যায়নি" };
+      }
+
+      revalidateBudgets(user.id);
       return { ok: true, message: "বাজেট হালনাগাদ হয়েছে" };
     }
 
@@ -78,7 +74,7 @@ export async function saveBudgetAction(input: BudgetInput): Promise<ActionResult
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateBudgets(user.id);
     return { ok: true, message: "মাসিক বাজেট সংরক্ষিত হয়েছে" };
   } catch (err) {
     console.error("saveBudgetAction error:", err);
@@ -98,7 +94,7 @@ export async function deleteBudgetAction(budgetId: string): Promise<ActionResult
       return { ok: false, error: "বাজেট রেকর্ডটি পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateBudgets(user.id);
     return { ok: true, message: "বাজেট মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteBudgetAction error:", err);

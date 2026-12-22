@@ -1,7 +1,10 @@
+import { cache } from "react";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
+import { unstable_cache } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { CACHE_TAGS } from "./cache";
 import { prisma } from "./prisma";
 import {
   getSessionSecret,
@@ -83,25 +86,47 @@ export async function getSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
-export async function getCurrentUser() {
+function getCachedUserById(userId: string) {
+  return unstable_cache(
+    async () => {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          timezone: true,
+          currency: true,
+          useBengaliDigits: true,
+          createdAt: true,
+        },
+      });
+      if (!user) return null;
+      return {
+        ...user,
+        createdAt: user.createdAt.toISOString(),
+      };
+    },
+    ["current-user", userId],
+    {
+      revalidate: 900,
+      tags: [CACHE_TAGS.user(userId)],
+    }
+  )();
+}
+
+export const getCurrentUser = cache(async () => {
   const session = await getSession();
   if (!session) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      timezone: true,
-      currency: true,
-      useBengaliDigits: true,
-      createdAt: true,
-    },
-  });
+  const user = await getCachedUserById(session.userId);
+  if (!user) return null;
 
-  return user;
-}
+  return {
+    ...user,
+    createdAt: new Date(user.createdAt),
+  };
+});
 
 export async function requireUser() {
   const user = await getCurrentUser();

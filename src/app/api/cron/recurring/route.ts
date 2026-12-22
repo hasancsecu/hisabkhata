@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { applySingleRecurringRule } from "@/actions/recurring";
+import { revalidateRecurring } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentMonthDhakaISO, getDhakaDateParts } from "@/lib/timezone";
 
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
     });
 
     let applied = 0;
+    const touchedUsers = new Set<string>();
     for (const rule of dueRules) {
       const ok = await applySingleRecurringRule(
         rule.id,
@@ -33,7 +35,14 @@ export async function GET(request: NextRequest) {
         currentMonth,
         nowParts.day
       );
-      if (ok) applied++;
+      if (ok) {
+        applied++;
+        touchedUsers.add(rule.userId);
+      }
+    }
+
+    for (const userId of touchedUsers) {
+      revalidateRecurring(userId, { applied: true });
     }
 
     return NextResponse.json({

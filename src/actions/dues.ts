@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type { DueStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateDues } from "@/lib/cache";
 import { formatBDT } from "@/lib/currency";
 import { parseDhakaDateInput } from "@/lib/timezone";
 import {
@@ -82,7 +82,7 @@ export async function saveDueRecordAction(input: DueRecordInput): Promise<Action
         return { ok: false, error: result.error };
       }
 
-      revalidatePath("/", "layout");
+      revalidateDues(user.id);
       return { ok: true, message: "বাকির হিসাব হালনাগাদ হয়েছে" };
     }
 
@@ -100,7 +100,7 @@ export async function saveDueRecordAction(input: DueRecordInput): Promise<Action
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateDues(user.id);
     return {
       ok: true,
       message:
@@ -126,7 +126,7 @@ export async function deleteDueRecordAction(dueRecordId: string): Promise<Action
       return { ok: false, error: "বাকির রেকর্ডটি পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateDues(user.id);
     return { ok: true, message: "বাকির রেকর্ড মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteDueRecordAction error:", err);
@@ -256,7 +256,7 @@ export async function addDuePaymentAction(input: {
       };
     }
 
-    revalidatePath("/", "layout");
+    revalidateDues(user.id);
     return {
       ok: true,
       message: txResult.edited
@@ -305,7 +305,7 @@ export async function deleteDuePaymentAction(paymentId: string): Promise<ActionR
       return { ok: false, error: txResult.error };
     }
 
-    revalidatePath("/", "layout");
+    revalidateDues(user.id);
     return { ok: true, message: "পরিশোধের এন্ট্রি মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteDuePaymentAction error:", err);

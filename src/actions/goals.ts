@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateGoals } from "@/lib/cache";
 import {
   extractFieldErrors,
   goalContributionSchema,
@@ -32,17 +32,8 @@ export async function saveGoalAction(input: GoalInput): Promise<ActionResult> {
 
   try {
     if (parsed.data.id) {
-      const existing = await prisma.savingsGoal.findFirst({
+      const updated = await prisma.savingsGoal.updateMany({
         where: { id: parsed.data.id, userId: user.id },
-        select: { id: true },
-      });
-
-      if (!existing) {
-        return { ok: false, error: "সঞ্চয় লক্ষ্যমাত্রাটি খুঁজে পাওয়া যায়নি" };
-      }
-
-      await prisma.savingsGoal.update({
-        where: { id: existing.id },
         data: {
           name: parsed.data.name,
           targetMinor: parsed.data.target,
@@ -51,7 +42,11 @@ export async function saveGoalAction(input: GoalInput): Promise<ActionResult> {
         },
       });
 
-      revalidatePath("/", "layout");
+      if (updated.count === 0) {
+        return { ok: false, error: "সঞ্চয় লক্ষ্যমাত্রাটি খুঁজে পাওয়া যায়নি" };
+      }
+
+      revalidateGoals(user.id);
       return { ok: true, message: "সঞ্চয় লক্ষ্যমাত্রা হালনাগাদ হয়েছে" };
     }
 
@@ -65,7 +60,7 @@ export async function saveGoalAction(input: GoalInput): Promise<ActionResult> {
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateGoals(user.id);
     return { ok: true, message: "নতুন সঞ্চয় লক্ষ্যমাত্রা যোগ হয়েছে" };
   } catch (err) {
     console.error("saveGoalAction error:", err);
@@ -85,7 +80,7 @@ export async function deleteGoalAction(goalId: string): Promise<ActionResult> {
       return { ok: false, error: "লক্ষ্যমাত্রাটি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateGoals(user.id);
     return { ok: true, message: "সঞ্চয় লক্ষ্যমাত্রা মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteGoalAction error:", err);
@@ -136,7 +131,7 @@ export async function contributeGoalAction(input: {
       return { ok: false, error: result.error };
     }
 
-    revalidatePath("/", "layout");
+    revalidateGoals(user.id);
     return {
       ok: true,
       message:

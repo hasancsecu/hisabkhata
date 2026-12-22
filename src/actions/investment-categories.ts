@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { CATEGORY_FIXED_COLORS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateInvestmentCategories } from "@/lib/cache";
 import {
   extractFieldErrors,
   investmentCategorySchema,
@@ -52,7 +52,7 @@ export async function createInvestmentCategoryAction(input: {
       select: { id: true, name: true, color: true },
     });
 
-    revalidatePath("/", "layout");
+    revalidateInvestmentCategories(user.id);
     return {
       ok: true,
       message: "নতুন বিনিয়োগ ক্যাটাগরি যোগ হয়েছে",
@@ -116,7 +116,7 @@ export async function updateInvestmentCategoryAction(input: {
       select: { id: true, name: true },
     });
 
-    revalidatePath("/", "layout");
+    revalidateInvestmentCategories(user.id);
     return { ok: true, message: "বিনিয়োগ ক্যাটাগরি হালনাগাদ হয়েছে", data: updated };
   } catch (err) {
     console.error("updateInvestmentCategoryAction error:", err);
@@ -138,7 +138,7 @@ export async function deleteInvestmentCategoryAction(
       return { ok: false, error: "ক্যাটাগরি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateInvestmentCategories(user.id);
     return { ok: true, message: "বিনিয়োগ ক্যাটাগরি মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteInvestmentCategoryAction error:", err);

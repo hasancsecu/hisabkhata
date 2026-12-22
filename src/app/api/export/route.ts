@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { buildTransactionsCsv } from "@/lib/csv";
+import { getUserCategories } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getDhakaPeriodRange, type ReportMode } from "@/lib/timezone";
 
@@ -23,25 +24,34 @@ export async function GET(request: NextRequest) {
 
   const range = getDhakaPeriodRange(mode, value, user.useBengaliDigits);
 
-  const transactions = await prisma.transaction.findMany({
-    where: {
-      userId: user.id,
-      occurredAt: {
-        gte: range.startUtc,
-        lt: range.endUtc,
+  const [transactions, categories] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        userId: user.id,
+        occurredAt: {
+          gte: range.startUtc,
+          lt: range.endUtc,
+        },
       },
-    },
-    orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
-    include: {
-      category: { select: { name: true } },
-    },
-  });
+      orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
+      select: {
+        occurredAt: true,
+        type: true,
+        categoryId: true,
+        amountMinor: true,
+        note: true,
+      },
+    }),
+    getUserCategories(user.id),
+  ]);
+
+  const catMap = new Map(categories.map((c) => [c.id, c.name]));
 
   const csvContent = buildTransactionsCsv(
     transactions.map((tx) => ({
       occurredAt: tx.occurredAt,
       type: tx.type,
-      categoryName: tx.category?.name ?? null,
+      categoryName: tx.categoryId ? catMap.get(tx.categoryId) ?? null : null,
       amountMinor: tx.amountMinor,
       note: tx.note,
     })),

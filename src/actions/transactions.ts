@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { revalidateTransactions } from "@/lib/cache";
+import { getUserCategories } from "@/lib/data";
 import { parseDhakaDateInput } from "@/lib/timezone";
 import { extractFieldErrors, transactionSchema, type ActionResult } from "@/lib/validators";
 
@@ -30,12 +31,10 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
   try {
     const categoryId = parsed.data.categoryId?.trim() || null;
 
-    // Verify category ownership & type if selected
+    // Verify category ownership & type from cached categories
     if (categoryId) {
-      const cat = await prisma.category.findFirst({
-        where: { id: categoryId, userId: user.id },
-        select: { id: true, type: true },
-      });
+      const categories = await getUserCategories(user.id);
+      const cat = categories.find((c) => c.id === categoryId);
       if (!cat) {
         return {
           ok: false,
@@ -55,16 +54,8 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
     const occurredAt = parseDhakaDateInput(parsed.data.occurredAt);
 
     if (parsed.data.id) {
-      const existing = await prisma.transaction.findFirst({
+      const updated = await prisma.transaction.updateMany({
         where: { id: parsed.data.id, userId: user.id },
-        select: { id: true },
-      });
-      if (!existing) {
-        return { ok: false, error: "লেনদেনটি খুঁজে পাওয়া যায়নি" };
-      }
-
-      await prisma.transaction.update({
-        where: { id: existing.id },
         data: {
           type: parsed.data.type,
           amountMinor: parsed.data.amount,
@@ -73,8 +64,11 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
           note: parsed.data.note,
         },
       });
+      if (updated.count === 0) {
+        return { ok: false, error: "লেনদেনটি খুঁজে পাওয়া যায়নি" };
+      }
 
-      revalidatePath("/", "layout");
+      revalidateTransactions(user.id);
       return { ok: true, message: "লেনদেন হালনাগাদ হয়েছে" };
     }
 
@@ -89,7 +83,7 @@ export async function saveTransactionAction(input: TransactionInput): Promise<Ac
       },
     });
 
-    revalidatePath("/", "layout");
+    revalidateTransactions(user.id);
     return {
       ok: true,
       message:
@@ -115,7 +109,7 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
       return { ok: false, error: "লেনদেনটি খুঁজে পাওয়া যায়নি" };
     }
 
-    revalidatePath("/", "layout");
+    revalidateTransactions(user.id);
     return { ok: true, message: "লেনদেন মুছে ফেলা হয়েছে" };
   } catch (err) {
     console.error("deleteTransactionAction error:", err);

@@ -144,6 +144,7 @@ export function DashboardView({
       {data.budgetAlerts && data.budgetAlerts.length > 0 && (
         <Link
           href="/budgets"
+          prefetch={false}
           className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-50/80 px-4 py-3 text-sm transition-colors hover:bg-amber-100/80 dark:border-amber-500/30 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
         >
           <div className="flex min-w-0 items-center gap-2.5">
@@ -351,7 +352,7 @@ export function DashboardView({
               asChild
               className="flex-1 sm:flex-none"
             >
-              <Link href="/investments">
+              <Link href="/investments" prefetch={false}>
                 <span>বিস্তারিত</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -368,7 +369,7 @@ export function DashboardView({
             <CardDescription>সময় অনুযায়ী দৈনিক তুলনা</CardDescription>
           </div>
           <Button variant="ghost" size="sm" asChild className="text-primary">
-            <Link href="/reports">
+            <Link href="/reports" prefetch={false}>
               <span>বিস্তারিত</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
@@ -500,7 +501,7 @@ export function DashboardView({
               <CardDescription>সর্বশেষ আয় ও ব্যয়ের তালিকা</CardDescription>
             </div>
             <Button variant="ghost" size="sm" asChild className="text-primary">
-              <Link href="/transactions">
+              <Link href="/transactions" prefetch={false}>
                 <span>সব দেখুন</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -587,7 +588,7 @@ export function DashboardView({
               <CardDescription>আসন্ন পরিশোধ ও আদায়ের তালিকা</CardDescription>
             </div>
             <Button variant="ghost" size="sm" asChild className="text-primary">
-              <Link href="/dues">
+              <Link href="/dues" prefetch={false}>
                 <span>সব দেখুন</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>

@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
@@ -10,6 +9,7 @@ import {
   setSessionCookie,
   verifyPassword,
 } from "@/lib/auth";
+import { revalidateUserProfile } from "@/lib/cache";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_INVESTMENT_CATEGORIES,
@@ -178,7 +178,7 @@ export async function updateSettingsAction(input: {
       name: parsed.data.name,
     });
 
-    revalidatePath("/", "layout");
+    revalidateUserProfile(user.id);
     return { ok: true, message: "সেটিংস সংরক্ষিত হয়েছে" };
   } catch (err) {
     console.error("updateSettingsAction error:", err);

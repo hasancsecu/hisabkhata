@@ -101,7 +101,7 @@ function ShellInner({
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-3.5">
-          <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+          <Link href="/" prefetch={false} className="flex items-center gap-2.5 overflow-hidden">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <Wallet className="h-5 w-5" />
             </div>
@@ -155,6 +155,7 @@ function ShellInner({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 title={collapsed ? item.label : undefined}
                 className={cn(
                   "flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
@@ -184,6 +185,7 @@ function ShellInner({
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     title={collapsed ? item.label : undefined}
                     className={cn(
                       "flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
@@ -233,6 +235,7 @@ function ShellInner({
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
+              prefetch={false}
               aria-label={APP_NAME}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-400/30 md:hidden"
             >
@@ -283,6 +286,7 @@ function ShellInner({
             {/* Mobile Profile / Settings Avatar */}
             <Link
               href="/settings"
+              prefetch={false}
               aria-label="প্রোফাইল ও সেটিংস"
               title="প্রোফাইল ও সেটিংস"
               className={cn(
@@ -328,6 +332,7 @@ function ShellInner({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className={cn(
                   "flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
                   active
@@ -385,6 +390,7 @@ function ShellInner({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
                     "flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center transition-colors",
