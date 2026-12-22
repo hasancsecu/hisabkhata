@@ -2,8 +2,12 @@ import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { toBengaliDigits } from "@/lib/currency";
+import { getCurrentYearDhakaISO } from "@/lib/timezone";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
+  const currentYear = toBengaliDigits(getCurrentYearDhakaISO());
+
   return (
     <div className="min-h-dvh flex flex-col bg-gradient-to-b from-emerald-50/70 via-background to-background dark:from-[#0c211b] dark:via-[#090b0f] dark:to-[#090b0f]">
       <header className="flex items-center justify-between px-4 py-3 sm:px-6">
@@ -23,8 +27,19 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="w-full max-w-md">{children}</div>
       </main>
 
-      <footer className="px-4 py-4 text-center text-xs text-muted-foreground pb-safe">
-        © ২০২৬ {APP_NAME} — নিরাপদ ব্যক্তিগত অর্থ ব্যবস্থাপনা
+      <footer className="px-4 py-4 text-center text-xs text-muted-foreground pb-safe space-y-1">
+        <div>© {currentYear} {APP_NAME} — নিরাপদ ব্যক্তিগত অর্থ ব্যবস্থাপনা</div>
+        <div>
+          Developed by{" "}
+          <a
+            href="https://hasancsecu.github.io/portfolio"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground/80 underline underline-offset-4 transition-colors hover:text-primary"
+          >
+            Hasan Sourav
+          </a>
+        </div>
       </footer>
     </div>
   );
