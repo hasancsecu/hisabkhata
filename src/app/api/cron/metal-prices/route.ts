@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { syncAndSaveMetalPrices } from "@/lib/metal-prices";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -14,12 +15,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const snapshot = await syncAndSaveMetalPrices();
-    return NextResponse.json({ ok: true, ...snapshot });
+    return NextResponse.json(
+      { ok: true, ...snapshot },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     console.error("GET /api/cron/metal-prices error:", err);
     return NextResponse.json(
       { ok: false, error: "সোনা ও রূপার দাম আপডেট করা যায়নি" },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

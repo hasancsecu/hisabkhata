@@ -1,11 +1,13 @@
 import { unstable_cache } from "next/cache";
 import { CACHE_TAGS, safeRevalidateTag } from "./cache";
 import { prisma } from "./prisma";
+import { DHAKA_OFFSET, getDhakaDateParts } from "./timezone";
 
 export const GOLDR_URL = "https://www.goldr.org/";
 export const DEFAULT_GOLD_21K_OLD_SELL_BDT = 165322;
 export const DEFAULT_SILVER_21K_BDT = 3091;
-const STALE_MS = 24 * 60 * 60 * 1000; // 24 hours
+const FETCH_TIMEOUT_MS = 10_000;
+const FETCH_MAX_ATTEMPTS = 2;
 
 export interface MetalPriceSnapshot {
   gold21kOldSellBdt: number;
@@ -113,13 +115,9 @@ export function parseGoldrHtml(html: string): {
   };
 }
 
-export async function scrapeGoldrPrices(): Promise<{
-  gold21kOldSellBdt: number;
-  silver21kBdt: number;
-  sourceUpdatedAt: string | null;
-}> {
+async function fetchGoldrHtmlOnce(): Promise<string> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const res = await fetch(GOLDR_URL, {
@@ -127,8 +125,9 @@ export async function scrapeGoldrPrices(): Promise<{
       signal: controller.signal,
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (compatible; HisabKhataBot/1.0; +https://hisabkhata-ruby.vercel.app)",
-        Accept: "text/html,application/xhtml+xml",
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "bn-BD,bn;q=0.9,en-US;q=0.8,en;q=0.7",
       },
     });
 
@@ -136,11 +135,52 @@ export async function scrapeGoldrPrices(): Promise<{
       throw new Error(`goldr.org responded with HTTP ${res.status}`);
     }
 
-    const html = await res.text();
-    return parseGoldrHtml(html);
+    return await res.text();
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function scrapeGoldrPrices(): Promise<{
+  gold21kOldSellBdt: number;
+  silver21kBdt: number;
+  sourceUpdatedAt: string | null;
+}> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
+    try {
+      const html = await fetchGoldrHtmlOnce();
+      return parseGoldrHtml(html);
+    } catch (err) {
+      lastError = err;
+      if (attempt < FETCH_MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      }
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Failed to scrape goldr.org");
+}
+
+function isFetchedPriceFresh(fetchedAtIso: string, now: Date = new Date()): boolean {
+  const fetchedMs = new Date(fetchedAtIso).getTime();
+  if (!Number.isFinite(fetchedMs)) return false;
+
+  const nowParts = getDhakaDateParts(now);
+  const todayMidnightMs = new Date(
+    `${nowParts.isoDate}T00:00:00.000${DHAKA_OFFSET}`
+  ).getTime();
+  const todayTenAmMs = new Date(
+    `${nowParts.isoDate}T10:00:00.000${DHAKA_OFFSET}`
+  ).getTime();
+
+  // After 10:00 AM Dhaka: require a fetch at/after today's 10:00 AM scheduled slot.
+  // Before 10:00 AM Dhaka: require a fetch from today (at/after Dhaka midnight).
+  const requiredBoundaryMs =
+    now.getTime() >= todayTenAmMs ? todayTenAmMs : todayMidnightMs;
+
+  return fetchedMs >= requiredBoundaryMs;
 }
 
 const getCachedLatestMetalPrice = unstable_cache(
@@ -202,8 +242,7 @@ export async function getLatestMetalPrices(): Promise<MetalPriceSnapshot> {
   try {
     const existing = await getCachedLatestMetalPrice();
 
-    const isFresh =
-      existing && Date.now() - new Date(existing.fetchedAt).getTime() < STALE_MS;
+    const isFresh = existing && isFetchedPriceFresh(existing.fetchedAt);
 
     if (isFresh) {
       return {
