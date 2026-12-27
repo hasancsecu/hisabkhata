@@ -8,6 +8,9 @@ export const DEFAULT_GOLD_21K_OLD_SELL_BDT = 165322;
 export const DEFAULT_SILVER_21K_BDT = 3091;
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_MAX_ATTEMPTS = 2;
+const CACHE_TTL_SECONDS = 300; // 5 minutes
+const RETRY_STALE_MS = 20 * 60 * 1000; // 20 minutes if sourceUpdatedAt is not from today yet
+const INTRADAY_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours to pick up intraday BAJUS updates
 
 export interface MetalPriceSnapshot {
   gold21kOldSellBdt: number;
@@ -163,24 +166,42 @@ export async function scrapeGoldrPrices(): Promise<{
     : new Error("Failed to scrape goldr.org");
 }
 
-function isFetchedPriceFresh(fetchedAtIso: string, now: Date = new Date()): boolean {
-  const fetchedMs = new Date(fetchedAtIso).getTime();
+function isFetchedPriceFresh(
+  existing: { fetchedAt: string; sourceUpdatedAt: string | null },
+  now: Date = new Date()
+): boolean {
+  const fetchedMs = new Date(existing.fetchedAt).getTime();
   if (!Number.isFinite(fetchedMs)) return false;
+
+  const ageMs = now.getTime() - fetchedMs;
+  if (ageMs < 0) return true;
 
   const nowParts = getDhakaDateParts(now);
   const todayMidnightMs = new Date(
     `${nowParts.isoDate}T00:00:00.000${DHAKA_OFFSET}`
   ).getTime();
-  const todayTenAmMs = new Date(
-    `${nowParts.isoDate}T10:00:00.000${DHAKA_OFFSET}`
+  const todayCutoffMs = new Date(
+    `${nowParts.isoDate}T10:30:00.000${DHAKA_OFFSET}`
   ).getTime();
 
-  // After 10:00 AM Dhaka: require a fetch at/after today's 10:00 AM scheduled slot.
-  // Before 10:00 AM Dhaka: require a fetch from today (at/after Dhaka midnight).
-  const requiredBoundaryMs =
-    now.getTime() >= todayTenAmMs ? todayTenAmMs : todayMidnightMs;
+  const hasTodaySourceUpdate = Boolean(
+    existing.sourceUpdatedAt?.trim().startsWith(nowParts.isoDate)
+  );
 
-  return fetchedMs >= requiredBoundaryMs;
+  // If today's rate from goldr.org is already stored, refresh at most every 4 hours
+  // (catches any afternoon/evening BAJUS revisions without scraping every page view).
+  if (hasTodaySourceUpdate) {
+    return ageMs < INTRADAY_TTL_MS;
+  }
+
+  // After 10:30 AM Dhaka, if we still only have a previous day's rate, retry after 20 min
+  // (handles goldr.org publishing after 10:00 AM or a missed/delayed cron).
+  if (now.getTime() >= todayCutoffMs) {
+    return ageMs < RETRY_STALE_MS;
+  }
+
+  // Before 10:30 AM Dhaka, keep today's morning fetch for up to 4 hours.
+  return fetchedMs >= todayMidnightMs && ageMs < INTRADAY_TTL_MS;
 }
 
 const getCachedLatestMetalPrice = unstable_cache(
@@ -199,7 +220,7 @@ const getCachedLatestMetalPrice = unstable_cache(
   },
   ["metal-prices-latest"],
   {
-    revalidate: 3600,
+    revalidate: CACHE_TTL_SECONDS,
     tags: [CACHE_TAGS.metalPrices()],
   }
 );
@@ -242,7 +263,7 @@ export async function getLatestMetalPrices(): Promise<MetalPriceSnapshot> {
   try {
     const existing = await getCachedLatestMetalPrice();
 
-    const isFresh = existing && isFetchedPriceFresh(existing.fetchedAt);
+    const isFresh = existing && isFetchedPriceFresh(existing);
 
     if (isFresh) {
       return {

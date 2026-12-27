@@ -61,6 +61,12 @@ export function ZakatView({
   );
   const [isRefreshing, startRefresh] = React.useTransition();
 
+  React.useEffect(() => {
+    setMetalMeta(initialMetalPrices);
+    setGoldBhoriPrice(String(initialMetalPrices.gold21kOldSellBdt));
+    setSilverBhoriPrice(String(initialMetalPrices.silver21kBdt));
+  }, [initialMetalPrices]);
+
   const handleRefreshPrices = () => {
     startRefresh(async () => {
       const res = await refreshMetalPricesAction();
@@ -332,7 +338,7 @@ export function ZakatView({
             <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>
-                প্রতিদিন সকাল ১০টায় (বাংলাদেশ সময়) GoldR.org থেকে ২১ ক্যারেট সোনার
+                প্রতিদিন সকাল ১০:৩০টায় (বাংলাদেশ সময়) GoldR.org থেকে ২১ ক্যারেট সোনার
                 পুরাতন বিক্রয় মূল্য ও ২১ ক্যারেট রূপার দাম স্বয়ংক্রিয়ভাবে আপডেট হয়।
                 চাইলে যেকোনো সময় উপরের বাটনে ক্লিক করে অথবা সরাসরি সংখ্যা বদলে হিসাব
                 করতে পারবেন।
