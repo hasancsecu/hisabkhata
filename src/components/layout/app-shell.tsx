@@ -71,6 +71,46 @@ interface AppShellUser {
   useBengaliDigits: boolean;
 }
 
+function MobileNavItemContent({
+  icon: Icon,
+  label,
+  active,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-0 h-[3px] rounded-b-full transition-all duration-200",
+          active ? "w-8 bg-primary opacity-100" : "w-0 bg-transparent opacity-0"
+        )}
+      />
+      <span
+        className={cn(
+          "flex h-7 w-12 items-center justify-center rounded-full transition-all duration-200",
+          active
+            ? "bg-primary text-primary-foreground shadow-sm shadow-emerald-600/30 dark:shadow-emerald-500/25"
+            : "bg-transparent"
+        )}
+      >
+        <Icon className={cn("h-[18px] w-[18px]", active && "stroke-[2.3]")} />
+      </span>
+      <span
+        className={cn(
+          "max-w-full truncate leading-tight transition-colors",
+          active ? "font-bold text-primary" : "font-medium"
+        )}
+      >
+        {label}
+      </span>
+    </>
+  );
+}
+
 function ShellInner({
   user,
   children,
@@ -312,7 +352,7 @@ function ShellInner({
         onClick={openChooser}
         aria-label="নতুন এন্ট্রি যোগ করুন"
         title="নতুন এন্ট্রি যোগ করুন"
-        className="fixed bottom-[74px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-emerald-900/25 ring-1 ring-white/15 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_8px_24px_-4px_rgba(16,185,129,0.5)] mb-safe md:hidden"
+        className="fixed bottom-[78px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-emerald-900/25 ring-1 ring-white/15 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_8px_24px_-4px_rgba(16,185,129,0.5)] mb-safe md:hidden"
       >
         <Plus className="h-5 w-5 stroke-[2.5]" />
       </button>
@@ -320,55 +360,48 @@ function ShellInner({
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="মোবাইল নেভিগেশন"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md dark:bg-[#0e1218]/95 pb-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/90 bg-card/95 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.08)] backdrop-blur-md dark:bg-[#0e1218]/95 dark:shadow-[0_-4px_24px_-6px_rgba(0,0,0,0.45)] pb-safe md:hidden"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-5 px-1">
           {MOBILE_PRIMARY_ITEMS.map((item) => {
-            const Icon = item.icon;
             const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch={false}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
+                  "relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 pb-1.5 pt-2 text-[11px] transition-transform active:scale-95",
                   active
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "text-primary"
+                    : "text-muted-foreground/85 hover:text-foreground"
                 )}
               >
-                <span
-                  className={cn(
-                    "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-                    active && "bg-accent text-accent-foreground"
-                  )}
-                >
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="truncate max-w-full leading-tight">{item.label}</span>
+                <MobileNavItemContent
+                  icon={item.icon}
+                  label={item.label}
+                  active={active}
+                />
               </Link>
             );
           })}
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
             className={cn(
-              "flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
+              "relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 pb-1.5 pt-2 text-[11px] transition-transform active:scale-95",
               isMoreActive
-                ? "text-primary font-semibold"
-                : "text-muted-foreground hover:text-foreground"
+                ? "text-primary"
+                : "text-muted-foreground/85 hover:text-foreground"
             )}
           >
-            <span
-              className={cn(
-                "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-                isMoreActive && "bg-accent text-accent-foreground"
-              )}
-            >
-              <Grid2x2 className="h-[18px] w-[18px]" />
-            </span>
-            <span className="truncate max-w-full leading-tight">আরও</span>
+            <MobileNavItemContent
+              icon={Grid2x2}
+              label="আরও"
+              active={isMoreActive}
+            />
           </button>
         </div>
       </nav>
@@ -389,16 +422,31 @@ function ShellInner({
                   key={item.href}
                   href={item.href}
                   prefetch={false}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center transition-colors",
+                    "flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center transition-all active:scale-95",
                     active
-                      ? "border-primary/50 bg-accent text-accent-foreground"
+                      ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30 dark:bg-primary/15"
                       : "border-border bg-secondary/40 hover:bg-secondary"
                   )}
                 >
-                  <Icon className="h-5 w-5" />
-                  <span className="text-xs font-semibold leading-snug">
+                  <span
+                    className={cn(
+                      "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
+                      active
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "bg-transparent"
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span
+                    className={cn(
+                      "text-xs leading-snug",
+                      active ? "font-bold" : "font-semibold"
+                    )}
+                  >
                     {item.label}
                   </span>
                 </Link>
