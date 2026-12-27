@@ -5,7 +5,11 @@ import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import { toBengaliDigits } from "@/lib/currency";
 import { getCurrentYearDhakaISO } from "@/lib/timezone";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const currentYear = toBengaliDigits(getCurrentYearDhakaISO());
 
   return (
@@ -16,8 +20,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <Wallet className="h-5 w-5" />
           </div>
           <div className="leading-tight">
-            <div className="text-lg font-bold tracking-tight text-foreground">{APP_NAME}</div>
-            <div className="text-[11px] text-muted-foreground">{APP_TAGLINE}</div>
+            <div className="text-lg font-bold tracking-tight text-foreground">
+              {APP_NAME}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              {APP_TAGLINE}
+            </div>
           </div>
         </Link>
         <ThemeToggle />
@@ -28,7 +36,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </main>
 
       <footer className="px-4 py-4 text-center text-xs text-muted-foreground pb-safe space-y-1">
-        <div>© {currentYear} {APP_NAME} — নিরাপদ ব্যক্তিগত অর্থ ব্যবস্থাপনা</div>
+        <div>
+          © {currentYear} {APP_NAME} — নিরাপদ ব্যক্তিগত অর্থ ব্যবস্থাপনা
+        </div>
         <div>
           Developed by{" "}
           <a
@@ -37,7 +47,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             rel="noopener noreferrer"
             className="font-medium text-foreground/80 underline underline-offset-4 transition-colors hover:text-primary"
           >
-            Hasan Sourav
+            Muhammad Hasan (Sourav)
           </a>
         </div>
       </footer>

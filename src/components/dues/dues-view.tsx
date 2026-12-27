@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { DueDirection, DueStatus } from "@prisma/client";
+import type { DueDirection, DueEntryType, DueStatus } from "@prisma/client";
 import {
   CalendarClock,
   CheckCircle2,
@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 
 export interface DuePaymentItem {
   id: string;
+  entryType: DueEntryType;
   amountMinor: number;
   paidAt: string;
   note: string;
@@ -400,7 +401,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
 
                   {/* Actions Row */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {due.status !== "SETTLED" ? (
                         <Button
                           size="sm"
@@ -422,6 +423,20 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                         </span>
                       )}
 
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openPaymentDrawer(due, null, "ADDITION")}
+                        className={cn(
+                          isReceivable
+                            ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-500/35 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                            : "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+                        )}
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span>{isReceivable ? "আরও পাওনা যোগ" : "আরও দেনা যোগ"}</span>
+                      </Button>
+
                       {due.payments.length > 0 && (
                         <Button
                           variant="ghost"
@@ -429,7 +444,7 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                           onClick={() => setExpandedId(isExpanded ? null : due.id)}
                         >
                           <span>
-                            কিস্তি ({formatDigits(due.payments.length, useBengaliDigits)})
+                            হিসাব ({formatDigits(due.payments.length, useBengaliDigits)})
                           </span>
                           {isExpanded ? (
                             <ChevronUp className="h-4 w-4" />
@@ -496,55 +511,82 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                     </div>
                   </div>
 
-                  {/* Expandable Payment History */}
+                  {/* Expandable Payment & Addition History */}
                   {isExpanded && due.payments.length > 0 && (
                     <div className="space-y-2 rounded-xl bg-secondary/50 p-3">
                       <div className="text-xs font-semibold text-muted-foreground">
-                        পরিশোধের ইতিহাস
+                        পরিশোধ ও নতুন যোগের ইতিহাস
                       </div>
-                      {due.payments.map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                              {formatBDT(p.amountMinor, useBengaliDigits)}
+                      {due.payments.map((p) => {
+                        const isAddition = p.entryType === "ADDITION";
+                        return (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    "font-semibold tabular-nums",
+                                    isAddition
+                                      ? isReceivable
+                                        ? "text-sky-700 dark:text-sky-400"
+                                        : "text-amber-700 dark:text-amber-400"
+                                      : "text-emerald-700 dark:text-emerald-400"
+                                  )}
+                                >
+                                  {isAddition ? "+" : "-"}
+                                  {formatBDT(p.amountMinor, useBengaliDigits)}
+                                </span>
+                                <Badge
+                                  variant={
+                                    isAddition
+                                      ? isReceivable
+                                        ? "receivable"
+                                        : "payable"
+                                      : "income"
+                                  }
+                                  className="px-1.5 py-0 text-[10px]"
+                                >
+                                  {isAddition ? "নতুন যোগ" : "পরিশোধ"}
+                                </Badge>
+                              </div>
+                              <div className="truncate text-muted-foreground">
+                                {formatDhakaDate(p.paidAt, useBengaliDigits)}
+                                {p.note ? ` · ${p.note}` : ""}
+                              </div>
                             </div>
-                            <div className="truncate text-muted-foreground">
-                              {formatDhakaDate(p.paidAt, useBengaliDigits)}
-                              {p.note ? ` · ${p.note}` : ""}
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 shrink-0"
+                                aria-label={isAddition ? "এন্ট্রি সম্পাদনা" : "কিস্তি সম্পাদনা"}
+                                disabled={isDeleting}
+                                onClick={() => openPaymentDrawer(due, p)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                                aria-label={isAddition ? "এন্ট্রি মুছুন" : "কিস্তি মুছুন"}
+                                disabled={isDeleting}
+                                onClick={() =>
+                                  setDeletePaymentTarget({
+                                    dueCounterparty: due.counterpartyName,
+                                    payment: p,
+                                  })
+                                }
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
                             </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 shrink-0"
-                              aria-label="কিস্তি সম্পাদনা"
-                              disabled={isDeleting}
-                              onClick={() => openPaymentDrawer(due, p)}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 shrink-0 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                              aria-label="কিস্তি মুছুন"
-                              disabled={isDeleting}
-                              onClick={() =>
-                                setDeletePaymentTarget({
-                                  dueCounterparty: due.counterpartyName,
-                                  payment: p,
-                                })
-                              }
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
@@ -602,7 +644,11 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>কিস্তি/পরিশোধের এন্ট্রি মুছে ফেলবেন?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {deletePaymentTarget?.payment.entryType === "ADDITION"
+                ? "যোগ করা এন্ট্রিটি মুছে ফেলবেন?"
+                : "কিস্তি/পরিশোধের এন্ট্রি মুছে ফেলবেন?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {deletePaymentTarget && (
                 <>
@@ -611,7 +657,9 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                     {formatBDT(deletePaymentTarget.payment.amountMinor, useBengaliDigits)}
                   </strong>{" "}
                   ({formatDhakaDate(deletePaymentTarget.payment.paidAt, useBengaliDigits)})
-                  পরিশোধের রেকর্ডটি মুছে যাবে এবং মোট বাকি স্বয়ংক্রিয়ভাবে সমন্বয় হবে।
+                  {deletePaymentTarget.payment.entryType === "ADDITION"
+                    ? " যোগ করা পরিমাণটি মুছে যাবে এবং মোট হিসাব স্বয়ংক্রিয়ভাবে সমন্বয় হবে।"
+                    : " পরিশোধের রেকর্ডটি মুছে যাবে এবং মোট বাকি স্বয়ংক্রিয়ভাবে সমন্বয় হবে।"}
                 </>
               )}
             </AlertDialogDescription>

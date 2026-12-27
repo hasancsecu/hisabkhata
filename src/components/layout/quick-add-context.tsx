@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { DueDirection, TransactionType } from "@prisma/client";
+import type { DueDirection, DueEntryType, TransactionType } from "@prisma/client";
 import type {
   CategoryOption,
   EditableDueRecord,
@@ -45,7 +45,11 @@ interface QuickAddContextValue {
     direction?: DueDirection;
     due?: EditableDueRecord | null;
   }) => void;
-  openPaymentDrawer: (due: PaymentTargetDue, editingPayment?: EditablePayment | null) => void;
+  openPaymentDrawer: (
+    due: PaymentTargetDue,
+    editingPayment?: EditablePayment | null,
+    defaultEntryType?: DueEntryType
+  ) => void;
   openInvestmentDrawer: (opts?: {
     investment?: EditableInvestment | null;
   }) => void;
@@ -85,6 +89,8 @@ export function QuickAddProvider({
   const [payOpen, setPayOpen] = React.useState(false);
   const [payTarget, setPayTarget] = React.useState<PaymentTargetDue | null>(null);
   const [editingPayment, setEditingPayment] = React.useState<EditablePayment | null>(null);
+  const [paymentEntryType, setPaymentEntryType] =
+    React.useState<DueEntryType>("PAYMENT");
 
   const [invOpen, setInvOpen] = React.useState(false);
   const [editingInv, setEditingInv] = React.useState<EditableInvestment | null>(null);
@@ -112,9 +118,14 @@ export function QuickAddProvider({
   );
 
   const openPaymentDrawer = React.useCallback(
-    (due: PaymentTargetDue, payment?: EditablePayment | null) => {
+    (
+      due: PaymentTargetDue,
+      payment?: EditablePayment | null,
+      entryType: DueEntryType = "PAYMENT"
+    ) => {
       setPayTarget(due);
       setEditingPayment(payment ?? null);
+      setPaymentEntryType(payment?.entryType ?? entryType);
       setPayOpen(true);
     },
     []
@@ -269,6 +280,7 @@ export function QuickAddProvider({
         onOpenChange={setPayOpen}
         due={payTarget}
         editingPayment={editingPayment}
+        defaultEntryType={paymentEntryType}
         useBengaliDigits={useBengaliDigits}
       />
 

@@ -23,6 +23,11 @@ enum DueStatus {
   SETTLED
 }
 
+enum DueEntryType {
+  PAYMENT
+  ADDITION
+}
+
 enum RecurringKind {
   INCOME
   EXPENSE
@@ -109,16 +114,17 @@ model DueRecord {
 }
 
 model DuePayment {
-  id          String    @id @default(cuid())
+  id          String       @id @default(cuid())
   dueRecordId String
   userId      String
+  entryType   DueEntryType @default(PAYMENT)
   amountMinor Int
-  paidAt      DateTime  @default(now())
-  note        String    @default("")
-  createdAt   DateTime  @default(now())
+  paidAt      DateTime     @default(now())
+  note        String       @default("")
+  createdAt   DateTime     @default(now())
 
-  dueRecord   DueRecord @relation(fields: [dueRecordId], references: [id], onDelete: Cascade)
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dueRecord   DueRecord    @relation(fields: [dueRecordId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([dueRecordId, paidAt])
   @@index([userId, paidAt])

@@ -117,6 +117,7 @@ export const dueRecordSchema = z.object({
 export const duePaymentSchema = z.object({
   id: z.string().optional(),
   dueRecordId: z.string().min(1, "বাকি রেকর্ড নির্বাচন করা হয়নি"),
+  entryType: z.enum(["PAYMENT", "ADDITION"]).optional().default("PAYMENT"),
   amount: amountMinorField,
   paidAt: z
     .string()

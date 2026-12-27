@@ -508,6 +508,7 @@ export async function getDuesList(userId: string) {
             orderBy: [{ paidAt: "desc" }, { createdAt: "desc" }],
             select: {
               id: true,
+              entryType: true,
               amountMinor: true,
               paidAt: true,
               note: true,
@@ -544,6 +545,7 @@ export async function getDuesList(userId: string) {
           createdAt: d.createdAt.toISOString(),
           payments: d.payments.map((p) => ({
             id: p.id,
+            entryType: p.entryType,
             amountMinor: p.amountMinor,
             paidAt: p.paidAt.toISOString(),
             note: p.note,

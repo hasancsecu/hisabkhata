@@ -1,9 +1,10 @@
 "use server";
 
-import type { DueStatus } from "@prisma/client";
+import type { DueEntryType, DueStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { revalidateDues } from "@/lib/cache";
+import { MAX_AMOUNT_MINOR } from "@/lib/constants";
 import { formatBDT } from "@/lib/currency";
 import { parseDhakaDateInput } from "@/lib/timezone";
 import {
@@ -137,6 +138,7 @@ export async function deleteDueRecordAction(dueRecordId: string): Promise<Action
 export async function addDuePaymentAction(input: {
   id?: string;
   dueRecordId: string;
+  entryType?: DueEntryType;
   amount: string;
   paidAt: string;
   note?: string;
@@ -164,13 +166,65 @@ export async function addDuePaymentAction(input: {
         return { ok: false as const, error: "বাকির রেকর্ডটি খুঁজে পাওয়া যায়নি" };
       }
 
-      // Edit existing payment atomically
+      // Edit existing payment / addition atomically
       if (parsed.data.id) {
         const existingPayment = await tx.duePayment.findFirst({
           where: { id: parsed.data.id, dueRecordId: record.id, userId: user.id },
         });
         if (!existingPayment) {
-          return { ok: false as const, error: "পরিশোধের রেকর্ডটি খুঁজে পাওয়া যায়নি" };
+          return { ok: false as const, error: "এন্ট্রিটি খুঁজে পাওয়া যায়নি" };
+        }
+
+        if (existingPayment.entryType === "ADDITION") {
+          const otherPrincipal = Math.max(
+            0,
+            record.principalMinor - existingPayment.amountMinor
+          );
+          const newPrincipal = otherPrincipal + parsed.data.amount;
+
+          if (newPrincipal > MAX_AMOUNT_MINOR) {
+            return {
+              ok: false as const,
+              error: "মোট পরিমাণ সর্বোচ্চ ৳ ২,০০,০০,০০০ হতে পারে",
+              fieldErrors: { amount: "সর্বোচ্চ সীমা অতিক্রম করেছে" },
+            };
+          }
+
+          if (newPrincipal < record.settledMinor) {
+            return {
+              ok: false as const,
+              error: `মোট পরিমাণ পরিশোধিত টাকার (${formatBDT(record.settledMinor, user.useBengaliDigits)}) চেয়ে কম হতে পারবে না`,
+              fieldErrors: {
+                amount: `মোট পরিমাণ পরিশোধিত টাকার চেয়ে কম হতে পারবে না`,
+              },
+            };
+          }
+
+          await tx.duePayment.update({
+            where: { id: existingPayment.id },
+            data: {
+              amountMinor: parsed.data.amount,
+              paidAt,
+              note: parsed.data.note,
+            },
+          });
+
+          const newStatus = computeDueStatus(newPrincipal, record.settledMinor);
+          await tx.dueRecord.update({
+            where: { id: record.id },
+            data: {
+              principalMinor: newPrincipal,
+              status: newStatus,
+            },
+          });
+
+          return {
+            ok: true as const,
+            status: newStatus,
+            edited: true as const,
+            entryType: "ADDITION" as const,
+            direction: record.direction,
+          };
         }
 
         const otherSettled = Math.max(0, record.settledMinor - existingPayment.amountMinor);
@@ -206,7 +260,53 @@ export async function addDuePaymentAction(input: {
           },
         });
 
-        return { ok: true as const, status: newStatus, edited: true as const };
+        return {
+          ok: true as const,
+          status: newStatus,
+          edited: true as const,
+          entryType: "PAYMENT" as const,
+          direction: record.direction,
+        };
+      }
+
+      if (parsed.data.entryType === "ADDITION") {
+        const newPrincipal = record.principalMinor + parsed.data.amount;
+        if (newPrincipal > MAX_AMOUNT_MINOR) {
+          return {
+            ok: false as const,
+            error: "মোট পরিমাণ সর্বোচ্চ ৳ ২,০০,০০,০০০ হতে পারে",
+            fieldErrors: { amount: "সর্বোচ্চ সীমা অতিক্রম করেছে" },
+          };
+        }
+
+        await tx.duePayment.create({
+          data: {
+            dueRecordId: record.id,
+            userId: user.id,
+            entryType: "ADDITION",
+            amountMinor: parsed.data.amount,
+            paidAt,
+            note: parsed.data.note,
+          },
+        });
+
+        const newStatus = computeDueStatus(newPrincipal, record.settledMinor);
+
+        await tx.dueRecord.update({
+          where: { id: record.id },
+          data: {
+            principalMinor: newPrincipal,
+            status: newStatus,
+          },
+        });
+
+        return {
+          ok: true as const,
+          status: newStatus,
+          edited: false as const,
+          entryType: "ADDITION" as const,
+          direction: record.direction,
+        };
       }
 
       const remainingMinor = Math.max(0, record.principalMinor - record.settledMinor);
@@ -228,6 +328,7 @@ export async function addDuePaymentAction(input: {
         data: {
           dueRecordId: record.id,
           userId: user.id,
+          entryType: "PAYMENT",
           amountMinor: parsed.data.amount,
           paidAt,
           note: parsed.data.note,
@@ -245,7 +346,13 @@ export async function addDuePaymentAction(input: {
         },
       });
 
-      return { ok: true as const, status: newStatus, edited: false as const };
+      return {
+        ok: true as const,
+        status: newStatus,
+        edited: false as const,
+        entryType: "PAYMENT" as const,
+        direction: record.direction,
+      };
     });
 
     if (!txResult.ok) {
@@ -257,6 +364,16 @@ export async function addDuePaymentAction(input: {
     }
 
     revalidateDues(user.id);
+    if (txResult.entryType === "ADDITION") {
+      return {
+        ok: true,
+        message: txResult.edited
+          ? "যোগ করা পরিমাণ হালনাগাদ হয়েছে"
+          : txResult.direction === "RECEIVABLE"
+            ? "নতুন পাওনা যোগ হয়েছে"
+            : "নতুন দেনা যোগ হয়েছে",
+      };
+    }
     return {
       ok: true,
       message: txResult.edited
@@ -267,7 +384,7 @@ export async function addDuePaymentAction(input: {
     };
   } catch (err) {
     console.error("addDuePaymentAction error:", err);
-    return { ok: false, error: "পরিশোধ সংরক্ষণ করতে সমস্যা হয়েছে" };
+    return { ok: false, error: "তথ্য সংরক্ষণ করতে সমস্যা হয়েছে" };
   }
 }
 
@@ -282,7 +399,41 @@ export async function deleteDuePaymentAction(paymentId: string): Promise<ActionR
       });
 
       if (!payment) {
-        return { ok: false as const, error: "পরিশোধের রেকর্ডটি পাওয়া যায়নি" };
+        return { ok: false as const, error: "এন্ট্রিটি পাওয়া যায়নি" };
+      }
+
+      if (payment.entryType === "ADDITION") {
+        const newPrincipal = Math.max(
+          0,
+          payment.dueRecord.principalMinor - payment.amountMinor
+        );
+        if (newPrincipal <= 0) {
+          return {
+            ok: false as const,
+            error: "মোট পরিমাণ শূন্যের নিচে নামানো যাবে না",
+          };
+        }
+        if (newPrincipal < payment.dueRecord.settledMinor) {
+          return {
+            ok: false as const,
+            error: `এটি মুছলে মোট পরিমাণ পরিশোধিত টাকার (${formatBDT(payment.dueRecord.settledMinor, user.useBengaliDigits)}) চেয়ে কম হয়ে যাবে`,
+          };
+        }
+
+        await tx.duePayment.delete({ where: { id: payment.id } });
+        const newStatus = computeDueStatus(
+          newPrincipal,
+          payment.dueRecord.settledMinor
+        );
+        await tx.dueRecord.update({
+          where: { id: payment.dueRecordId },
+          data: {
+            principalMinor: newPrincipal,
+            status: newStatus,
+          },
+        });
+
+        return { ok: true as const, entryType: "ADDITION" as const };
       }
 
       await tx.duePayment.delete({ where: { id: payment.id } });
@@ -298,7 +449,7 @@ export async function deleteDuePaymentAction(paymentId: string): Promise<ActionR
         },
       });
 
-      return { ok: true as const };
+      return { ok: true as const, entryType: "PAYMENT" as const };
     });
 
     if (!txResult.ok) {
@@ -306,9 +457,15 @@ export async function deleteDuePaymentAction(paymentId: string): Promise<ActionR
     }
 
     revalidateDues(user.id);
-    return { ok: true, message: "পরিশোধের এন্ট্রি মুছে ফেলা হয়েছে" };
+    return {
+      ok: true,
+      message:
+        txResult.entryType === "ADDITION"
+          ? "যোগ করা এন্ট্রি মুছে ফেলা হয়েছে"
+          : "পরিশোধের এন্ট্রি মুছে ফেলা হয়েছে",
+    };
   } catch (err) {
     console.error("deleteDuePaymentAction error:", err);
-    return { ok: false, error: "পরিশোধের এন্ট্রি মোছা যায়নি" };
+    return { ok: false, error: "এন্ট্রিটি মোছা যায়নি" };
   }
 }
