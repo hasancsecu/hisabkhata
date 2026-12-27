@@ -1,8 +1,9 @@
-const CACHE_VERSION = "hisabkhata-v2";
+const CACHE_VERSION = "hisabkhata-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const PRECACHE_URLS = [
   "/manifest.json",
+  "/icons/logo.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",

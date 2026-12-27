@@ -20,9 +20,9 @@ import {
   Search,
   Settings,
   Target,
-  Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
+import { AppLogo } from "@/components/brand/app-logo";
 import { OfflineSyncPill } from "@/components/pwa/offline-sync-pill";
 import { InstallAppBanner } from "@/components/pwa/pwa-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -102,9 +102,7 @@ function ShellInner({
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-3.5">
           <Link href="/" prefetch={false} className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Wallet className="h-5 w-5" />
-            </div>
+            <AppLogo size="md" />
             {!collapsed && (
               <span className="truncate text-lg font-bold tracking-tight">{APP_NAME}</span>
             )}
@@ -237,9 +235,9 @@ function ShellInner({
               href="/"
               prefetch={false}
               aria-label={APP_NAME}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-400/30 md:hidden"
+              className="shrink-0 md:hidden"
             >
-              <Wallet className="h-[18px] w-[18px]" />
+              <AppLogo size="sm" />
             </Link>
             <div className="min-w-0">
               <div className="hidden truncate py-0.5 text-lg font-bold leading-normal tracking-tight md:block">

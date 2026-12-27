@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Printer, Wallet } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, TRANSACTION_TYPE_LABELS } from "@/lib/constants";
 import { formatBDT, formatDigits } from "@/lib/currency";
@@ -105,9 +106,7 @@ export function PrintReportView({
         {/* Report Header */}
         <header className="flex flex-col justify-between gap-4 border-b-2 border-emerald-600 pb-4 sm:flex-row sm:items-start">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-              <Wallet className="h-6 w-6" />
-            </div>
+            <AppLogo size="lg" />
             <div>
               <h1 className="text-2xl font-bold leading-tight text-slate-900">
                 {APP_NAME} — আর্থিক রিপোর্ট

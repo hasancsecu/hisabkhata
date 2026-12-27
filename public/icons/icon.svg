@@ -1,22 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#047857"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- Subtle inner highlight ring -->
-  <rect x="16" y="16" width="480" height="480" rx="98" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="4"/>
-  <!-- Stylized wallet / khata body -->
-  <rect x="108" y="138" width="296" height="236" rx="40" fill="#ffffff" fill-opacity="0.98"/>
-  <!-- Top ledger fold / accent tab -->
-  <path d="M148 138 H344 C366 138 384 156 384 178 V192 H108 V178 C108 156 126 138 148 138 Z" fill="#d1fae5"/>
-  <!-- Crisp ledger lines inside -->
-  <rect x="148" y="232" width="128" height="20" rx="10" fill="#059669" fill-opacity="0.22"/>
-  <rect x="148" y="274" width="96" height="20" rx="10" fill="#059669" fill-opacity="0.22"/>
-  <rect x="148" y="316" width="142" height="20" rx="10" fill="#10b981" fill-opacity="0.35"/>
-  <!-- Wallet clasp pocket on the right -->
-  <rect x="304" y="228" width="112" height="76" rx="26" fill="#047857"/>
-  <circle cx="344" cy="266" r="16" fill="#fef3c7"/>
+  <rect x="2" y="2" width="508" height="508" rx="112" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
+  <!-- Outer green ledger edge -->
+  <path d="M58 178 H162 L176 200 H96 C128 258 160 332 182 436 H162 C138 338 102 252 58 178 Z" fill="#059669"/>
+  <!-- Inner dark navy ledger sheet -->
+  <path d="M116 108 H404 L424 144 L408 152 L394 128 H148 C178 196 204 294 214 436 H196 C184 300 156 196 116 108 Z" fill="#0b2d4d"/>
+  <!-- Ledger horizontal lines -->
+  <rect x="180" y="146" width="96" height="10" rx="5" fill="#0b2d4d"/>
+  <rect x="190" y="170" width="52" height="10" rx="5" fill="#0b2d4d"/>
+  <rect x="198" y="194" width="44" height="10" rx="5" fill="#0b2d4d"/>
+  <rect x="204" y="218" width="38" height="10" rx="5" fill="#0b2d4d"/>
+  <!-- Green angled pencil -->
+  <g transform="translate(245 120) rotate(-45)">
+    <rect x="-42" y="-7" width="76" height="14" rx="4" fill="#ffffff" stroke="#059669" stroke-width="6"/>
+    <polygon points="-42,-7 -58,0 -42,7" fill="#ffffff" stroke="#059669" stroke-width="5" stroke-linejoin="round"/>
+    <line x1="20" y1="-7" x2="20" y2="7" stroke="#059669" stroke-width="5"/>
+  </g>
+  <!-- Navy calculator body -->
+  <rect x="234" y="156" width="218" height="284" rx="22" fill="#0b2d4d"/>
+  <!-- Screen -->
+  <rect x="256" y="180" width="174" height="58" rx="10" fill="#ffffff"/>
+  <!-- 2x2 square outlined buttons -->
+  <rect x="260" y="256" width="42" height="42" rx="7" fill="#ffffff"/>
+  <rect x="274" y="270" width="14" height="14" rx="2" fill="#0b2d4d"/>
+  <rect x="316" y="256" width="42" height="42" rx="7" fill="#ffffff"/>
+  <rect x="330" y="270" width="14" height="14" rx="2" fill="#0b2d4d"/>
+  <rect x="260" y="310" width="42" height="42" rx="7" fill="#ffffff"/>
+  <rect x="274" y="324" width="14" height="14" rx="2" fill="#0b2d4d"/>
+  <rect x="316" y="310" width="42" height="42" rx="7" fill="#ffffff"/>
+  <rect x="330" y="324" width="14" height="14" rx="2" fill="#0b2d4d"/>
+  <!-- Tall right button -->
+  <rect x="372" y="256" width="42" height="96" rx="7" fill="#ffffff"/>
+  <rect x="386" y="272" width="14" height="64" rx="3" fill="#0b2d4d"/>
+  <!-- Bottom Taka badge -->
+  <circle cx="343" cy="396" r="28" fill="none" stroke="#10b981" stroke-width="6"/>
+  <text x="343" y="408" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="700" fill="#10b981">৳</text>
 </svg>

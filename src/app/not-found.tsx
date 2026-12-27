@@ -4,8 +4,8 @@ import {
   BarChart3,
   ArrowLeftRight,
   SearchX,
-  Wallet,
 } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { APP_NAME } from "@/lib/constants";
@@ -14,9 +14,7 @@ export default function NotFound() {
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50/70 via-background to-background px-4 py-10 dark:from-[#0c211b] dark:via-[#090b0f] dark:to-[#090b0f]">
       <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <Wallet className="h-5 w-5" />
-        </div>
+        <AppLogo size="md" />
         <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>
       </div>
 

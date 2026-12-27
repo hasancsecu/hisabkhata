@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Wallet } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import { toBengaliDigits } from "@/lib/currency";
@@ -16,9 +16,7 @@ export default function AuthLayout({
     <div className="min-h-dvh flex flex-col bg-gradient-to-b from-emerald-50/70 via-background to-background dark:from-[#0c211b] dark:via-[#090b0f] dark:to-[#090b0f]">
       <header className="flex items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/login" className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Wallet className="h-5 w-5" />
-          </div>
+          <AppLogo size="md" />
           <div className="leading-tight">
             <div className="text-lg font-bold tracking-tight text-foreground">
               {APP_NAME}
