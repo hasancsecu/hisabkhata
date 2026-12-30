@@ -963,34 +963,48 @@ export async function getBudgetsData(userId: string, rawMonth?: string | null) {
   const currentMonth = getCurrentMonthDhakaISO();
   const validMonth =
     rawMonth && /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
+  const isCurrentMonth = validMonth === currentMonth;
+  const nextMonth = shiftPeriodValue("month", currentMonth, 1);
 
   return unstable_cache(
     async () => {
-      const range = getDhakaPeriodRange("month", validMonth);
+      const isFutureMonth = validMonth > currentMonth;
+      const range = isFutureMonth
+        ? null
+        : getDhakaPeriodRange("month", validMonth);
 
-      const [budgets, spentAgg, allCategories] = await Promise.all([
-        prisma.budget.findMany({
-          where: { userId, month: validMonth },
-          select: {
-            id: true,
-            categoryId: true,
-            month: true,
-            limitMinor: true,
-          },
-          orderBy: { createdAt: "desc" },
-        }),
-        prisma.transaction.groupBy({
-          by: ["categoryId"],
-          where: {
-            userId,
-            type: "EXPENSE",
-            occurredAt: { gte: range.startUtc, lt: range.endUtc },
-            categoryId: { not: null },
-          },
-          _sum: { amountMinor: true },
-        }),
-        getUserCategories(userId),
-      ]);
+      const [budgets, spentAgg, allCategories, nextMonthBudgets] =
+        await Promise.all([
+          prisma.budget.findMany({
+            where: { userId, month: validMonth },
+            select: {
+              id: true,
+              categoryId: true,
+              month: true,
+              limitMinor: true,
+            },
+            orderBy: { createdAt: "desc" },
+          }),
+          range
+            ? prisma.transaction.groupBy({
+                by: ["categoryId"],
+                where: {
+                  userId,
+                  type: "EXPENSE",
+                  occurredAt: { gte: range.startUtc, lt: range.endUtc },
+                  categoryId: { not: null },
+                },
+                _sum: { amountMinor: true },
+              })
+            : Promise.resolve([]),
+          getUserCategories(userId),
+          isCurrentMonth
+            ? prisma.budget.findMany({
+                where: { userId, month: nextMonth },
+                select: { categoryId: true },
+              })
+            : Promise.resolve([]),
+        ]);
 
       const expenseCategories = allCategories
         .filter((c) => c.type === "EXPENSE")
@@ -1023,6 +1037,13 @@ export async function getBudgetsData(userId: string, rawMonth?: string | null) {
         };
       });
 
+      const nextMonthCategoryIds = new Set(
+        nextMonthBudgets.map((b) => b.categoryId)
+      );
+      const copyableToNextMonthCount = isCurrentMonth
+        ? budgets.filter((b) => !nextMonthCategoryIds.has(b.categoryId)).length
+        : 0;
+
       const totalLimitMinor = items.reduce((s, i) => s + i.limitMinor, 0);
       const totalSpentMinor = items.reduce((s, i) => s + i.spentMinor, 0);
       const warningCount = items.filter((i) => i.status === "WARNING").length;
@@ -1030,6 +1051,9 @@ export async function getBudgetsData(userId: string, rawMonth?: string | null) {
 
       return {
         month: validMonth,
+        isCurrentMonth,
+        nextMonth,
+        copyableToNextMonthCount,
         items,
         expenseCategories,
         summary: {
@@ -1040,7 +1064,7 @@ export async function getBudgetsData(userId: string, rawMonth?: string | null) {
         },
       };
     },
-    ["budgets-data", userId, validMonth],
+    ["budgets-data", userId, validMonth, currentMonth],
     {
       revalidate: 900,
       tags: [

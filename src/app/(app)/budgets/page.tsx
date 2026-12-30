@@ -19,6 +19,9 @@ export default async function BudgetsPage({
   return (
     <BudgetsView
       month={data.month}
+      isCurrentMonth={data.isCurrentMonth}
+      nextMonth={data.nextMonth}
+      copyableToNextMonthCount={data.copyableToNextMonthCount}
       items={data.items}
       expenseCategories={data.expenseCategories}
       summary={data.summary}

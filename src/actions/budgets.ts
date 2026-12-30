@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { revalidateBudgets } from "@/lib/cache";
 import { getUserCategories } from "@/lib/data";
+import { getCurrentMonthDhakaISO, shiftPeriodValue } from "@/lib/timezone";
 import { budgetSchema, extractFieldErrors, type ActionResult } from "@/lib/validators";
 
 export interface BudgetInput {
@@ -99,5 +100,58 @@ export async function deleteBudgetAction(budgetId: string): Promise<ActionResult
   } catch (err) {
     console.error("deleteBudgetAction error:", err);
     return { ok: false, error: "বাজেট মোছা যায়নি" };
+  }
+}
+
+export async function copyCurrentMonthBudgetsToNextMonthAction(): Promise<ActionResult> {
+  const user = await requireUser();
+  const currentMonth = getCurrentMonthDhakaISO();
+  const nextMonth = shiftPeriodValue("month", currentMonth, 1);
+
+  try {
+    const [currentBudgets, existingNextBudgets] = await Promise.all([
+      prisma.budget.findMany({
+        where: { userId: user.id, month: currentMonth },
+        select: { categoryId: true, limitMinor: true },
+      }),
+      prisma.budget.findMany({
+        where: { userId: user.id, month: nextMonth },
+        select: { categoryId: true },
+      }),
+    ]);
+
+    if (currentBudgets.length === 0) {
+      return { ok: false, error: "চলতি মাসে কোনো বাজেট পাওয়া যায়নি" };
+    }
+
+    const existingCategoryIds = new Set(
+      existingNextBudgets.map((b) => b.categoryId)
+    );
+    const toCreate = currentBudgets.filter(
+      (b) => !existingCategoryIds.has(b.categoryId)
+    );
+
+    if (toCreate.length === 0) {
+      return {
+        ok: false,
+        error: "আগামী মাসের জন্য বাজেট ইতোমধ্যে যোগ করা হয়েছে",
+      };
+    }
+
+    await prisma.budget.createMany({
+      data: toCreate.map((b) => ({
+        userId: user.id,
+        categoryId: b.categoryId,
+        month: nextMonth,
+        limitMinor: b.limitMinor,
+      })),
+      skipDuplicates: true,
+    });
+
+    revalidateBudgets(user.id);
+    return { ok: true, message: "আগামী মাসের বাজেট যোগ করা হয়েছে" };
+  } catch (err) {
+    console.error("copyCurrentMonthBudgetsToNextMonthAction error:", err);
+    return { ok: false, error: "আগামী মাসের বাজেট যোগ করা যায়নি" };
   }
 }

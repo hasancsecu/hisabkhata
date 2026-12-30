@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  CalendarPlus,
   CheckCircle2,
   Loader2,
   Pencil,
@@ -11,7 +12,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteBudgetAction } from "@/actions/budgets";
+import {
+  copyCurrentMonthBudgetsToNextMonthAction,
+  deleteBudgetAction,
+} from "@/actions/budgets";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,10 +33,14 @@ import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { formatBDT, formatDigits } from "@/lib/currency";
 import type { BudgetItem } from "@/lib/data";
+import { BN_MONTHS } from "@/lib/timezone";
 import { BudgetDrawer } from "./budget-drawer";
 
 interface BudgetsViewProps {
   month: string;
+  isCurrentMonth: boolean;
+  nextMonth: string;
+  copyableToNextMonthCount: number;
   items: BudgetItem[];
   expenseCategories: Array<{ id: string; name: string }>;
   summary: {
@@ -46,6 +54,9 @@ interface BudgetsViewProps {
 
 export function BudgetsView({
   month,
+  isCurrentMonth,
+  nextMonth,
+  copyableToNextMonthCount,
   items,
   expenseCategories,
   summary,
@@ -56,6 +67,23 @@ export function BudgetsView({
   const [editing, setEditing] = React.useState<BudgetItem | null>(null);
   const [deleting, setDeleting] = React.useState<BudgetItem | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
+  const [isCopying, startCopy] = React.useTransition();
+
+  const nextMonthLabel = React.useMemo(() => {
+    const [yearStr, monthStr] = nextMonth.split("-");
+    const year = Number(yearStr);
+    const monthIndex = Number(monthStr) - 1;
+    const monthName = BN_MONTHS[monthIndex] ?? nextMonth;
+    return `${monthName} ${formatDigits(year, useBengaliDigits)}`;
+  }, [nextMonth, useBengaliDigits]);
+
+  const handleCopyToNextMonth = () => {
+    startCopy(async () => {
+      const res = await copyCurrentMonthBudgetsToNextMonthAction();
+      if (!res.ok) toast.error(res.error);
+      else toast.success(res.message ?? "আগামী মাসের বাজেট যোগ করা হয়েছে");
+    });
+  };
 
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
@@ -143,6 +171,37 @@ export function BudgetsView({
           </CardContent>
         </Card>
       </div>
+
+      {isCurrentMonth && copyableToNextMonthCount > 0 && (
+        <Card className="border-emerald-500/30 bg-emerald-500/5">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold">
+                আগামী মাসে ({nextMonthLabel}) এই বাজেট যোগ করুন
+              </p>
+              <p className="text-xs text-muted-foreground">
+                চলতি মাসের{" "}
+                {formatDigits(copyableToNextMonthCount, useBengaliDigits)}টি
+                বাজেট একই সীমাসহ আগামী মাসের জন্য প্রযোজ্য হবে।
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyToNextMonth}
+              disabled={isCopying}
+              className="shrink-0 border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
+            >
+              {isCopying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CalendarPlus className="h-4 w-4" />
+              )}
+              <span>পরবর্তী মাসে যোগ করুন</span>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {items.length === 0 ? (
         <Card>
