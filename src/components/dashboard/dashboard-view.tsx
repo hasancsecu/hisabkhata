@@ -608,42 +608,42 @@ export function DashboardView({
                     key={due.id}
                     className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-background/60 p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold">
-                          {due.counterpartyName}
-                        </span>
-                        <Badge
-                          variant={isReceivable ? "receivable" : "payable"}
-                        >
-                          {DUE_DIRECTION_SHORT_LABELS[due.direction]}
-                        </Badge>
-                        <Badge variant="outline" className="text-[10px]">
-                          {DUE_STATUS_SHORT_LABELS[due.status]}
-                        </Badge>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        {due.dueDate ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1",
-                              overdue &&
-                                "font-medium text-rose-600 dark:text-rose-400",
-                            )}
-                          >
-                            <CalendarClock className="h-3.5 w-3.5" />
-                            {formatDhakaDate(due.dueDate, useBengaliDigits)}
-                            {overdue && " (মেয়াদোত্তীর্ণ)"}
+                    <div className="flex items-start justify-between gap-3 sm:block sm:min-w-0 sm:space-y-1">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold">
+                            {due.counterpartyName}
                           </span>
-                        ) : (
-                          <span>তারিখ নির্ধারিত নয়</span>
-                        )}
+                          <Badge
+                            variant={isReceivable ? "receivable" : "payable"}
+                          >
+                            {DUE_DIRECTION_SHORT_LABELS[due.direction]}
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px]">
+                            {DUE_STATUS_SHORT_LABELS[due.status]}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          {due.dueDate ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1",
+                                overdue &&
+                                  "font-medium text-rose-600 dark:text-rose-400",
+                              )}
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" />
+                              {formatDhakaDate(due.dueDate, useBengaliDigits)}
+                              {overdue && " (মেয়াদোত্তীর্ণ)"}
+                            </span>
+                          ) : (
+                            <span>তারিখ নির্ধারিত নয়</span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
                       <div
                         className={cn(
-                          "text-sm font-bold tabular-nums sm:text-base",
+                          "shrink-0 text-sm font-bold tabular-nums sm:hidden",
                           isReceivable
                             ? "text-sky-700 dark:text-sky-400"
                             : "text-amber-700 dark:text-amber-400",
@@ -651,14 +651,44 @@ export function DashboardView({
                       >
                         {formatBDT(due.remainingMinor, useBengaliDigits)}
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="min-h-[34px] h-8 rounded-lg px-2.5 text-xs"
-                        onClick={() => openPaymentDrawer(due)}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                      <div
+                        className={cn(
+                          "hidden text-base font-bold tabular-nums sm:block",
+                          isReceivable
+                            ? "text-sky-700 dark:text-sky-400"
+                            : "text-amber-700 dark:text-amber-400",
+                        )}
                       >
-                        পরিশোধ যোগ
-                      </Button>
+                        {formatBDT(due.remainingMinor, useBengaliDigits)}
+                      </div>
+                      <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 w-full rounded-lg px-2.5 text-xs sm:w-auto"
+                          onClick={() => openPaymentDrawer(due)}
+                        >
+                          পরিশোধ যোগ
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={cn(
+                            "h-8 w-full rounded-lg px-2.5 text-xs sm:w-auto",
+                            isReceivable
+                              ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-500/35 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                              : "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20",
+                          )}
+                          onClick={() => openPaymentDrawer(due, null, "ADDITION")}
+                        >
+                          <Plus className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">
+                            {isReceivable ? "আরও পাওনা" : "আরও দেনা"}
+                          </span>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 );

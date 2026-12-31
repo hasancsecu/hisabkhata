@@ -400,21 +400,28 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                   </div>
 
                   {/* Actions Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-col gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div
+                      className={cn(
+                        "gap-2",
+                        due.status !== "SETTLED"
+                          ? "grid grid-cols-2 sm:flex sm:items-center"
+                          : "flex flex-wrap items-center"
+                      )}
+                    >
                       {due.status !== "SETTLED" ? (
                         <Button
                           size="sm"
                           onClick={() => openPaymentDrawer(due)}
                           className={cn(
-                            "text-white",
+                            "h-9 w-full text-xs text-white sm:w-auto sm:text-sm",
                             isReceivable
                               ? "bg-sky-600 hover:bg-sky-700"
                               : "bg-amber-600 hover:bg-amber-700"
                           )}
                         >
-                          <CheckCircle2 className="h-4 w-4" />
-                          <span>কিস্তি/পরিশোধ যোগ করুন</span>
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <span className="truncate">কিস্তি / পরিশোধ</span>
                         </Button>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
@@ -428,86 +435,94 @@ export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
                         size="sm"
                         onClick={() => openPaymentDrawer(due, null, "ADDITION")}
                         className={cn(
+                          "h-9 w-full text-xs sm:w-auto sm:text-sm",
                           isReceivable
                             ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-500/35 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
                             : "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
                         )}
                       >
-                        <Plus className="h-4 w-4" />
-                        <span>{isReceivable ? "আরও পাওনা যোগ" : "আরও দেনা যোগ"}</span>
+                        <Plus className="h-4 w-4 shrink-0" />
+                        <span className="truncate">
+                          {isReceivable ? "আরও পাওনা" : "আরও দেনা"}
+                        </span>
                       </Button>
+                    </div>
 
-                      {due.payments.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 sm:justify-end">
+                      {due.payments.length > 0 ? (
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => setExpandedId(isExpanded ? null : due.id)}
                         >
                           <span>
                             হিসাব ({formatDigits(due.payments.length, useBengaliDigits)})
                           </span>
                           {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
+                            <ChevronUp className="h-3.5 w-3.5" />
                           ) : (
-                            <ChevronDown className="h-4 w-4" />
+                            <ChevronDown className="h-3.5 w-3.5" />
                           )}
                         </Button>
+                      ) : (
+                        <span className="sm:hidden" />
                       )}
-                    </div>
 
-                    <div className="flex items-center gap-1">
-                      {due.status !== "SETTLED" && due.counterpartyPhone && (
-                        <>
-                          <Button
-                            asChild
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-9 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
-                            aria-label="WhatsApp রিমাইন্ডার"
-                            title="WhatsApp রিমাইন্ডার"
-                          >
-                            <a
-                              href={`https://wa.me/${normalizeBdPhone(due.counterpartyPhone)}?text=${encodeURIComponent(buildReminderText(due))}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                      <div className="flex items-center gap-1">
+                        {due.status !== "SETTLED" && due.counterpartyPhone && (
+                          <>
+                            <Button
+                              asChild
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 rounded-lg text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                              aria-label="WhatsApp রিমাইন্ডার"
+                              title="WhatsApp রিমাইন্ডার"
                             >
-                              <MessageCircle className="h-4 w-4" />
-                            </a>
-                          </Button>
-                          <Button
-                            asChild
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-9 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
-                            aria-label="SMS রিমাইন্ডার"
-                            title="SMS রিমাইন্ডার"
-                          >
-                            <a
-                              href={`sms:${due.counterpartyPhone}?body=${encodeURIComponent(buildReminderText(due))}`}
+                              <a
+                                href={`https://wa.me/${normalizeBdPhone(due.counterpartyPhone)}?text=${encodeURIComponent(buildReminderText(due))}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <MessageCircle className="h-4 w-4" />
+                              </a>
+                            </Button>
+                            <Button
+                              asChild
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 rounded-lg text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
+                              aria-label="SMS রিমাইন্ডার"
+                              title="SMS রিমাইন্ডার"
                             >
-                              <MessageSquare className="h-4 w-4" />
-                            </a>
-                          </Button>
-                        </>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9"
-                        aria-label="সম্পাদনা"
-                        onClick={() => openDueDrawer({ due })}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                        aria-label="মুছুন"
-                        onClick={() => setDeleteTarget(due)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                              <a
+                                href={`sms:${due.counterpartyPhone}?body=${encodeURIComponent(buildReminderText(due))}`}
+                              >
+                                <MessageSquare className="h-4 w-4" />
+                              </a>
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg"
+                          aria-label="সম্পাদনা"
+                          onClick={() => openDueDrawer({ due })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                          aria-label="মুছুন"
+                          onClick={() => setDeleteTarget(due)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
 
