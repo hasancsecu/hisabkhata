@@ -1,12 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { Download, X } from "lucide-react";
+import { Download, PlusSquare, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
-  readonly userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+  readonly userChoice: Promise<{
+    outcome: "accepted" | "dismissed";
+    platform: string;
+  }>;
   prompt(): Promise<void>;
 }
 
@@ -35,9 +46,8 @@ export function usePwaInstall() {
 }
 
 export function PwaProvider({ children }: { children: React.ReactNode }) {
-  const [deferredPrompt, setDeferredPrompt] = React.useState<BeforeInstallPromptEvent | null>(
-    null
-  );
+  const [deferredPrompt, setDeferredPrompt] =
+    React.useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = React.useState(false);
   const [isIOS, setIsIOS] = React.useState(false);
   const [bannerDismissed, setBannerDismissed] = React.useState(true);
@@ -47,11 +57,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+        true;
     setIsInstalled(standalone);
 
     const ua = window.navigator.userAgent;
-    const iosDevice = /iPhone|iPad|iPod/i.test(ua);
+    const iosDevice =
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     setIsIOS(iosDevice);
 
     try {
@@ -127,49 +140,124 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       bannerDismissed,
       dismissBanner,
     }),
-    [deferredPrompt, isInstalled, isIOS, promptInstall, bannerDismissed, dismissBanner]
+    [
+      deferredPrompt,
+      isInstalled,
+      isIOS,
+      promptInstall,
+      bannerDismissed,
+      dismissBanner,
+    ],
   );
 
   return <PwaContext.Provider value={value}>{children}</PwaContext.Provider>;
 }
 
 export function InstallAppBanner() {
-  const { canInstall, isInstalled, bannerDismissed, promptInstall, dismissBanner } =
-    usePwaInstall();
+  const {
+    canInstall,
+    isInstalled,
+    isIOS,
+    bannerDismissed,
+    promptInstall,
+    dismissBanner,
+  } = usePwaInstall();
+  const [iosGuideOpen, setIosGuideOpen] = React.useState(false);
 
-  if (!canInstall || isInstalled || bannerDismissed) return null;
+  const showBanner = (canInstall || isIOS) && !isInstalled && !bannerDismissed;
+  if (!showBanner) return null;
+
+  const handleInstallClick = () => {
+    if (canInstall) {
+      void promptInstall();
+      return;
+    }
+    if (isIOS) {
+      setIosGuideOpen(true);
+    }
+  };
 
   return (
-    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-emerald-950 shadow-xs dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-100">
-      <div className="min-w-0">
-        <div className="truncate text-sm font-semibold">হিসাবখাতা অ্যাপ ইনস্টল করুন</div>
-        <div className="truncate text-xs text-emerald-800/80 dark:text-emerald-300/80">
-          দ্রুত অ্যাক্সেসের জন্য হোম স্ক্রিন বা ডেস্কটপে যুক্ত করুন
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-emerald-950 shadow-xs dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-100">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">
+            হিসাবখাতা অ্যাপ ইনস্টল করুন
+          </div>
+          <div className="truncate text-xs text-emerald-800/80 dark:text-emerald-300/80">
+            {isIOS && !canInstall
+              ? "Safari Share মেনু থেকে হোম স্ক্রিনে যুক্ত করুন"
+              : "দ্রুত অ্যাক্সেসের জন্য হোম স্ক্রিন বা ডেস্কটপে যুক্ত করুন"}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleInstallClick}
+            className="bg-emerald-600 text-white hover:bg-emerald-700"
+          >
+            <Download className="h-4 w-4" />
+            <span>ইনস্টল</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={dismissBanner}
+            aria-label="বন্ধ করুন"
+            className="h-9 w-9 text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+          >
+            <X className="h-4 w-4" />
+          </Button>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            void promptInstall();
-          }}
-          className="bg-emerald-600 text-white hover:bg-emerald-700"
-        >
-          <Download className="h-4 w-4" />
-          <span>ইনস্টল</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={dismissBanner}
-          aria-label="বন্ধ করুন"
-          className="h-9 w-9 text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
+
+      <Dialog open={iosGuideOpen} onOpenChange={setIosGuideOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>iPhone / iPad-এ ইনস্টল করুন</DialogTitle>
+            <DialogDescription>
+              iOS ডিভাইসে সরাসরি অ্যাপ ইনস্টল করতে নিচের ২টি ধাপ অনুসরণ করুন:
+            </DialogDescription>
+          </DialogHeader>
+          <ol className="space-y-3 text-sm">
+            <li className="flex items-start gap-3 rounded-xl border border-border bg-secondary/40 p-3">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
+                <Share className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="font-semibold">১. Share বাটনে ট্যাপ করুন</div>
+                <div className="text-xs text-muted-foreground">
+                  Safari ব্রাউজারের নিচের (অথবা উপরের) <strong>Share</strong>{" "}
+                  আইকনে ট্যাপ করুন।
+                </div>
+              </div>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl border border-border bg-secondary/40 p-3">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
+                <PlusSquare className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="font-semibold">২. Add to Home Screen চাপুন</div>
+                <div className="text-xs text-muted-foreground">
+                  মেনু থেকে <strong>Add to Home Screen</strong> নির্বাচন করে{" "}
+                  <strong>Add</strong> চাপুন।
+                </div>
+              </div>
+            </li>
+          </ol>
+          <DialogFooter>
+            <Button
+              type="button"
+              onClick={() => setIosGuideOpen(false)}
+              className="w-full sm:w-auto"
+            >
+              বুঝেছি
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
