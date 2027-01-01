@@ -1,10 +1,6 @@
 {
   "crons": [
     {
-      "path": "/api/cron/metal-prices",
-      "schedule": "30 4 * * *"
-    },
-    {
       "path": "/api/cron/recurring",
       "schedule": "0 4 * * *"
     }

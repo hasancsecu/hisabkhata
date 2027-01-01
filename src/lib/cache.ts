@@ -10,7 +10,6 @@ export const CACHE_TAGS = {
   budgets: (userId: string) => `budgets:${userId}`,
   recurring: (userId: string) => `recurring:${userId}`,
   goals: (userId: string) => `goals:${userId}`,
-  metalPrices: () => "metal-prices",
 } as const;
 
 export function safeRevalidateTag(tag: string) {
@@ -79,9 +78,4 @@ export function revalidateRecurring(
     return;
   }
   revalidatePath("/recurring");
-}
-
-export function revalidateMetalPrices() {
-  safeRevalidateTag(CACHE_TAGS.metalPrices());
-  revalidatePath("/zakat");
 }

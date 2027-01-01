@@ -16,7 +16,6 @@ import {
   PieChart,
   Plus,
   Repeat,
-  Scale,
   Search,
   Settings,
   Target,
@@ -53,7 +52,6 @@ const TOOLS_NAV_ITEMS = [
   { href: "/budgets", label: "বাজেট", icon: PieChart },
   { href: "/recurring", label: "পুনরাবৃত্ত", icon: Repeat },
   { href: "/goals", label: "লক্ষ্যমাত্রা", icon: Target },
-  { href: "/zakat", label: "যাকাত", icon: Scale },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ] as const;
 

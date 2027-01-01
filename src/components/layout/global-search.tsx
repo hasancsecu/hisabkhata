@@ -45,7 +45,6 @@ const QUICK_NAV = [
   { href: "/budgets", label: "বাজেট" },
   { href: "/recurring", label: "পুনরাবৃত্ত" },
   { href: "/goals", label: "লক্ষ্যমাত্রা" },
-  { href: "/zakat", label: "যাকাত" },
   { href: "/settings", label: "সেটিংস" },
 ];
 
