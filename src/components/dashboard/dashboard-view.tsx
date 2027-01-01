@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   ChartNoAxesCombined,
+  CheckCircle2,
   HandCoins,
   Plus,
   ReceiptText,
@@ -666,17 +667,22 @@ export function DashboardView({
                       <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
                         <Button
                           size="sm"
-                          variant="outline"
-                          className="h-8 w-full rounded-lg px-2.5 text-xs sm:w-auto"
+                          className={cn(
+                            "h-8 w-full px-2.5 text-xs text-white sm:w-auto",
+                            isReceivable
+                              ? "bg-sky-600 hover:bg-sky-700"
+                              : "bg-amber-600 hover:bg-amber-700",
+                          )}
                           onClick={() => openPaymentDrawer(due)}
                         >
-                          পরিশোধ যোগ
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">কিস্তি / পরিশোধ</span>
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
                           className={cn(
-                            "h-8 w-full rounded-lg px-2.5 text-xs sm:w-auto",
+                            "h-8 w-full px-2.5 text-xs sm:w-auto",
                             isReceivable
                               ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-500/35 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
                               : "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20",
