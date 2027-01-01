@@ -168,149 +168,161 @@ export function DashboardView({
       {/* 6 Core KPI Cards — 2 columns compact grid on mobile, 3 on desktop */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
         {/* মোট আয় */}
-        <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-500/25 dark:bg-card dark:from-emerald-500/[0.08] dark:via-card dark:to-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 sm:text-sm">
-                মোট আয়
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                <TrendingUp className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 break-words text-base font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-300 sm:text-2xl">
-              {formatBDT(data.totalIncomeMinor, useBengaliDigits)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              এই মাসে: {formatBDT(data.monthIncomeMinor, useBengaliDigits)}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/transactions?type=INCOME" prefetch={false} className="block">
+          <Card className="h-full border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-emerald-500/25 dark:bg-card dark:from-emerald-500/[0.08] dark:via-card dark:to-card">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 sm:text-sm">
+                  মোট আয়
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-2 break-words text-base font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-300 sm:text-2xl">
+                {formatBDT(data.totalIncomeMinor, useBengaliDigits)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                এই মাসে: {formatBDT(data.monthIncomeMinor, useBengaliDigits)}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* মোট ব্যয় */}
-        <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-500/25 dark:bg-card dark:from-rose-500/[0.08] dark:via-card dark:to-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-rose-800 dark:text-rose-300 sm:text-sm">
-                মোট ব্যয়
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-600/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-                <TrendingDown className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 break-words text-base font-bold tracking-tight text-rose-800 tabular-nums dark:text-rose-300 sm:text-2xl">
-              {formatBDT(data.totalExpenseMinor, useBengaliDigits)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              এই মাসে: {formatBDT(data.monthExpenseMinor, useBengaliDigits)}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/transactions?type=EXPENSE" prefetch={false} className="block">
+          <Card className="h-full border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-rose-500/25 dark:bg-card dark:from-rose-500/[0.08] dark:via-card dark:to-card">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-rose-800 dark:text-rose-300 sm:text-sm">
+                  মোট ব্যয়
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-600/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                  <TrendingDown className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-2 break-words text-base font-bold tracking-tight text-rose-800 tabular-nums dark:text-rose-300 sm:text-2xl">
+                {formatBDT(data.totalExpenseMinor, useBengaliDigits)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                এই মাসে: {formatBDT(data.monthExpenseMinor, useBengaliDigits)}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* হাতে থাকা নগদ (Available Cash) */}
-        <Card className="border-border bg-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
-                হাতে থাকা নগদ
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                <Wallet className="h-4 w-4" />
-              </span>
-            </div>
-            <div
-              className={cn(
-                "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
-                data.netBalanceMinor >= 0
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-rose-700 dark:text-rose-400",
-              )}
-            >
-              {formatBDT(data.netBalanceMinor, useBengaliDigits)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              আয় − ব্যয় − বিনিয়োগ · এই মাসে:{" "}
-              {formatBDT(data.monthNetMinor, useBengaliDigits, {
-                showSign: true,
-              })}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/transactions" prefetch={false} className="block">
+          <Card className="h-full border-border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                  হাতে থাকা নগদ
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <Wallet className="h-4 w-4" />
+                </span>
+              </div>
+              <div
+                className={cn(
+                  "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
+                  data.netBalanceMinor >= 0
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-rose-700 dark:text-rose-400",
+                )}
+              >
+                {formatBDT(data.netBalanceMinor, useBengaliDigits)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                আয় − ব্যয় − বিনিয়োগ · এই মাসে:{" "}
+                {formatBDT(data.monthNetMinor, useBengaliDigits, {
+                  showSign: true,
+                })}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* আমি পাব (পাওনা) */}
-        <Card className="border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card dark:border-sky-500/25 dark:bg-card dark:from-sky-500/[0.08] dark:via-card dark:to-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-sky-800 dark:text-sky-300 sm:text-sm">
-                আমি পাব (পাওনা)
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-600/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
-                <HandCoins className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 break-words text-base font-bold tracking-tight text-sky-800 tabular-nums dark:text-sky-300 sm:text-2xl">
-              {formatBDT(data.totalReceivableRemainingMinor, useBengaliDigits)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.openReceivableCount > 0
-                ? "চলমান পাওনা হিসাব"
-                : "কোনো বাকি পাওনা নেই"}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/dues?direction=RECEIVABLE" prefetch={false} className="block">
+          <Card className="h-full border-sky-200/70 bg-gradient-to-br from-sky-50/80 to-card transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-sky-500/25 dark:bg-card dark:from-sky-500/[0.08] dark:via-card dark:to-card">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-sky-800 dark:text-sky-300 sm:text-sm">
+                  আমি পাব (পাওনা)
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-600/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
+                  <HandCoins className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-2 break-words text-base font-bold tracking-tight text-sky-800 tabular-nums dark:text-sky-300 sm:text-2xl">
+                {formatBDT(data.totalReceivableRemainingMinor, useBengaliDigits)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {data.openReceivableCount > 0
+                  ? "চলমান পাওনা হিসাব"
+                  : "কোনো বাকি পাওনা নেই"}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* আমি দেব (দেনা) */}
-        <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card dark:border-amber-500/25 dark:bg-card dark:from-amber-500/[0.08] dark:via-card dark:to-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-amber-800 dark:text-amber-300 sm:text-sm">
-                আমি দেব (দেনা)
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-600/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                <ReceiptText className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 break-words text-base font-bold tracking-tight text-amber-800 tabular-nums dark:text-amber-300 sm:text-2xl">
-              {formatBDT(data.totalPayableRemainingMinor, useBengaliDigits)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.openPayableCount > 0
-                ? "চলমান দেনা হিসাব"
-                : "কোনো বাকি দেনা নেই"}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/dues?direction=PAYABLE" prefetch={false} className="block">
+          <Card className="h-full border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-card transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/25 dark:bg-card dark:from-amber-500/[0.08] dark:via-card dark:to-card">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-amber-800 dark:text-amber-300 sm:text-sm">
+                  আমি দেব (দেনা)
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-600/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                  <ReceiptText className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-2 break-words text-base font-bold tracking-tight text-amber-800 tabular-nums dark:text-amber-300 sm:text-2xl">
+                {formatBDT(data.totalPayableRemainingMinor, useBengaliDigits)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {data.openPayableCount > 0
+                  ? "চলমান দেনা হিসাব"
+                  : "কোনো বাকি দেনা নেই"}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* নিট বাকি অবস্থান */}
-        <Card className="border-border bg-card">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
-                নিট বাকি অবস্থান
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
-                <Scale className="h-4 w-4" />
-              </span>
-            </div>
-            <div
-              className={cn(
-                "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
-                data.netDuePositionMinor >= 0
-                  ? "text-sky-700 dark:text-sky-400"
-                  : "text-amber-700 dark:text-amber-400",
-              )}
-            >
-              {formatBDT(data.netDuePositionMinor, useBengaliDigits, {
-                showSign: true,
-              })}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {data.netDuePositionMinor >= 0
-                ? "পাওনা দেনার চেয়ে বেশি"
-                : "দেনা পাওনার চেয়ে বেশি"}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/dues" prefetch={false} className="block">
+          <Card className="h-full border-border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md">
+            <CardContent className="p-3.5 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                  নিট বাকি অবস্থান
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
+                  <Scale className="h-4 w-4" />
+                </span>
+              </div>
+              <div
+                className={cn(
+                  "mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-2xl",
+                  data.netDuePositionMinor >= 0
+                    ? "text-sky-700 dark:text-sky-400"
+                    : "text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {formatBDT(data.netDuePositionMinor, useBengaliDigits, {
+                  showSign: true,
+                })}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {data.netDuePositionMinor >= 0
+                  ? "পাওনা দেনার চেয়ে বেশি"
+                  : "দেনা পাওনার চেয়ে বেশি"}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Separate Savings & Investments Banner (neither Income nor Expense) */}

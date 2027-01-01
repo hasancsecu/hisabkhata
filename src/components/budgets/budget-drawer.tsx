@@ -13,6 +13,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -150,26 +151,20 @@ export function BudgetDrawer({
 
           <div className="space-y-1.5">
             <Label htmlFor="budget-limit">বাজেটের সীমা (টাকা ৳)</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
-                ৳
-              </span>
-              <Input
-                id="budget-limit"
-                type="text"
-                inputMode="decimal"
-                placeholder="যেমন: ১০,০০০ বা 10000"
-                value={limit}
-                aria-invalid={!!fieldErrors.limit}
-                onChange={(e) => {
-                  setLimit(e.target.value);
-                  if (fieldErrors.limit) {
-                    setFieldErrors((p) => ({ ...p, limit: "" }));
-                  }
-                }}
-                className="pl-9 text-lg font-semibold tabular-nums"
-              />
-            </div>
+            <AmountInput
+              id="budget-limit"
+              showCurrencyPrefix
+              placeholder="যেমন: ১০,০০০ বা 5000*2"
+              value={limit}
+              aria-invalid={!!fieldErrors.limit}
+              onValueChange={(val) => {
+                setLimit(val);
+                if (fieldErrors.limit) {
+                  setFieldErrors((p) => ({ ...p, limit: "" }));
+                }
+              }}
+              className="text-lg font-semibold tabular-nums"
+            />
             {fieldErrors.limit && (
               <p className="text-xs text-rose-600 dark:text-rose-400">
                 {fieldErrors.limit}

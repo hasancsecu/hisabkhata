@@ -13,6 +13,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -209,26 +210,20 @@ export function RecurringDrawer({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="rec-amount">পরিমাণ (টাকা ৳)</Label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-muted-foreground">
-                  ৳
-                </span>
-                <Input
-                  id="rec-amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="১৫,০০০"
-                  value={amount}
-                  aria-invalid={!!fieldErrors.amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    if (fieldErrors.amount) {
-                      setFieldErrors((p) => ({ ...p, amount: "" }));
-                    }
-                  }}
-                  className="pl-8 font-semibold tabular-nums"
-                />
-              </div>
+              <AmountInput
+                id="rec-amount"
+                showCurrencyPrefix
+                placeholder="১৫,০০০ বা 5000*3"
+                value={amount}
+                aria-invalid={!!fieldErrors.amount}
+                onValueChange={(val) => {
+                  setAmount(val);
+                  if (fieldErrors.amount) {
+                    setFieldErrors((p) => ({ ...p, amount: "" }));
+                  }
+                }}
+                className="font-semibold tabular-nums"
+              />
               {fieldErrors.amount && (
                 <p className="text-xs text-rose-600 dark:text-rose-400">
                   {fieldErrors.amount}

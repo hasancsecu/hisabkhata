@@ -14,6 +14,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_AMOUNT_MINOR } from "@/lib/constants";
@@ -268,24 +269,19 @@ export function PaymentDrawer({
                 </button>
               )}
             </div>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
-                ৳
-              </span>
-              <Input
-                id="pay-amount"
-                type="text"
-                inputMode="decimal"
-                placeholder="যেমন: ১,০০০ বা 1000"
-                value={amount}
-                aria-invalid={!!fieldErrors.amount}
-                onChange={(e) => {
-                  setAmount(e.target.value);
-                  if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: "" }));
-                }}
-                className="pl-9 text-lg font-semibold tabular-nums"
-              />
-            </div>
+            <AmountInput
+              id="pay-amount"
+              showCurrencyPrefix
+              useBengaliDigits={useBengaliDigits}
+              placeholder="যেমন: ১,০০০ বা 500+500"
+              value={amount}
+              aria-invalid={!!fieldErrors.amount}
+              onValueChange={(val) => {
+                setAmount(val);
+                if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: "" }));
+              }}
+              className="text-lg font-semibold tabular-nums"
+            />
             {previewPrincipalMinor !== null && previewRemainingMinor !== null && (
               <p className="text-xs text-muted-foreground tabular-nums">
                 যোগ করার পর নতুন মোট:{" "}

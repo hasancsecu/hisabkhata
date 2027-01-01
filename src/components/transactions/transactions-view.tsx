@@ -57,16 +57,25 @@ interface TransactionsViewProps {
   items: TransactionItem[];
   categories: CategoryOption[];
   useBengaliDigits: boolean;
+  initialTypeFilter?: "ALL" | TransactionType;
 }
 
 export function TransactionsView({
   items,
   categories,
   useBengaliDigits,
+  initialTypeFilter = "ALL",
 }: TransactionsViewProps) {
   const { openTransactionDrawer } = useQuickAdd();
 
-  const [typeFilter, setTypeFilter] = React.useState<"ALL" | TransactionType>("ALL");
+  const [typeFilter, setTypeFilter] = React.useState<"ALL" | TransactionType>(
+    initialTypeFilter
+  );
+
+  React.useEffect(() => {
+    setTypeFilter(initialTypeFilter);
+    setPage(1);
+  }, [initialTypeFilter]);
   const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
   const [monthFilter, setMonthFilter] = React.useState<string>("");
   const [searchQuery, setSearchQuery] = React.useState("");

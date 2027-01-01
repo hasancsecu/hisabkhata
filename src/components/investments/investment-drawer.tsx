@@ -14,6 +14,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -390,20 +391,14 @@ export function InvestmentDrawer({
 
           <div className="space-y-1.5 scroll-mt-6">
             <Label htmlFor="inv-amount">জমার পরিমাণ (টাকা ৳)</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
-                ৳
-              </span>
-              <Input
-                id="inv-amount"
-                type="text"
-                inputMode="decimal"
-                placeholder="যেমন: ৫,০০০ বা 5000"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="pl-9 text-lg font-semibold tabular-nums"
-              />
-            </div>
+            <AmountInput
+              id="inv-amount"
+              showCurrencyPrefix
+              placeholder="যেমন: ৫,০০০ বা 2500+2500"
+              value={amount}
+              onValueChange={setAmount}
+              className="text-lg font-semibold tabular-nums"
+            />
             {fieldErrors.amount && (
               <p className="text-xs text-rose-600 dark:text-rose-400">
                 {fieldErrors.amount}

@@ -7,8 +7,16 @@ export const metadata: Metadata = {
   title: "বাকি ও দেনা",
 };
 
-export default async function DuesPage() {
+export default async function DuesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ direction?: string }>;
+}) {
   const user = await requireUser();
+  const params = await searchParams;
+  const initialTab =
+    params.direction === "PAYABLE" ? "PAYABLE" : "RECEIVABLE";
+
   const { items, summary } = await getDuesList(user.id);
 
   return (
@@ -20,6 +28,7 @@ export default async function DuesPage() {
         netPositionMinor: summary.netPositionMinor,
       }}
       useBengaliDigits={user.useBengaliDigits}
+      initialTab={initialTab}
     />
   );
 }

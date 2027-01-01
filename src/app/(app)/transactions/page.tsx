@@ -7,8 +7,16 @@ export const metadata: Metadata = {
   title: "লেনদেন",
 };
 
-export default async function TransactionsPage() {
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
   const user = await requireUser();
+  const params = await searchParams;
+  const initialTypeFilter =
+    params.type === "INCOME" || params.type === "EXPENSE" ? params.type : "ALL";
+
   const [{ items }, categories] = await Promise.all([
     getTransactionsList(user.id),
     getUserCategories(user.id),
@@ -19,6 +27,7 @@ export default async function TransactionsPage() {
       items={items}
       categories={categories}
       useBengaliDigits={user.useBengaliDigits}
+      initialTypeFilter={initialTypeFilter}
     />
   );
 }

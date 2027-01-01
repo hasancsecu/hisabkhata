@@ -13,6 +13,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { minorToInputString } from "@/lib/currency";
@@ -135,15 +136,13 @@ export function GoalDrawer({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="goal-target">লক্ষ্য পরিমাণ (৳)</Label>
-              <Input
+              <AmountInput
                 id="goal-target"
-                type="text"
-                inputMode="decimal"
                 placeholder="১,০০,০০০"
                 value={target}
                 aria-invalid={!!fieldErrors.target}
-                onChange={(e) => {
-                  setTarget(e.target.value);
+                onValueChange={(val) => {
+                  setTarget(val);
                   if (fieldErrors.target) {
                     setFieldErrors((p) => ({ ...p, target: "" }));
                   }
@@ -159,15 +158,13 @@ export function GoalDrawer({
 
             <div className="space-y-1.5">
               <Label htmlFor="goal-saved">বর্তমানে জমা (৳)</Label>
-              <Input
+              <AmountInput
                 id="goal-saved"
-                type="text"
-                inputMode="decimal"
                 placeholder="০"
                 value={saved}
                 aria-invalid={!!fieldErrors.saved}
-                onChange={(e) => {
-                  setSaved(e.target.value);
+                onValueChange={(val) => {
+                  setSaved(val);
                   if (fieldErrors.saved) {
                     setFieldErrors((p) => ({ ...p, saved: "" }));
                   }

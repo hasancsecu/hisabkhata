@@ -15,6 +15,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBDT, minorToInputString } from "@/lib/currency";
@@ -203,20 +204,15 @@ export function DueDrawer({
 
           <div className="space-y-1.5">
             <Label htmlFor="due-principal">মোট পরিমাণ (টাকা ৳)</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
-                ৳
-              </span>
-              <Input
-                id="due-principal"
-                type="text"
-                inputMode="decimal"
-                placeholder="যেমন: ৫,০০০ বা 5000"
-                value={principal}
-                onChange={(e) => setPrincipal(e.target.value)}
-                className="pl-9 text-lg font-semibold tabular-nums"
-              />
-            </div>
+            <AmountInput
+              id="due-principal"
+              showCurrencyPrefix
+              useBengaliDigits={useBengaliDigits}
+              placeholder="যেমন: ৫,০০০ বা 2500*2"
+              value={principal}
+              onValueChange={setPrincipal}
+              className="text-lg font-semibold tabular-nums"
+            />
             {editingDue && editingDue.settledMinor > 0 && (
               <p className="text-xs text-muted-foreground">
                 ইতিমধ্যে পরিশোধিত: {formatBDT(editingDue.settledMinor, useBengaliDigits)}

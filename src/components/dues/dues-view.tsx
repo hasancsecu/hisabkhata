@@ -74,12 +74,23 @@ interface DuesViewProps {
     netPositionMinor: number;
   };
   useBengaliDigits: boolean;
+  initialTab?: DueDirection;
 }
 
-export function DuesView({ items, summary, useBengaliDigits }: DuesViewProps) {
+export function DuesView({
+  items,
+  summary,
+  useBengaliDigits,
+  initialTab = "RECEIVABLE",
+}: DuesViewProps) {
   const { openDueDrawer, openPaymentDrawer } = useQuickAdd();
 
-  const [tab, setTab] = React.useState<DueDirection>("RECEIVABLE");
+  const [tab, setTab] = React.useState<DueDirection>(initialTab);
+
+  React.useEffect(() => {
+    setTab(initialTab);
+    setPage(1);
+  }, [initialTab]);
   const [statusFilter, setStatusFilter] = React.useState<"ALL" | DueStatus>("ALL");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [page, setPage] = React.useState(1);

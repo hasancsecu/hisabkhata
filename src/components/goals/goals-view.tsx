@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -32,7 +33,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { formatBDT, formatDigits } from "@/lib/currency";
@@ -304,13 +304,12 @@ export function GoalsView({
           <form onSubmit={handleContribute} className="space-y-4 px-4 pb-6 pt-2 sm:px-5">
             <div className="space-y-1.5">
               <Label htmlFor="goal-contrib-amount">পরিমাণ (৳)</Label>
-              <Input
+              <AmountInput
                 id="goal-contrib-amount"
-                type="text"
-                inputMode="decimal"
-                placeholder="যেমন: ৫,০০০"
+                useBengaliDigits={useBengaliDigits}
+                placeholder="যেমন: ৫,০০০ বা 2500*2"
                 value={contribAmount}
-                onChange={(e) => setContribAmount(e.target.value)}
+                onValueChange={setContribAmount}
                 className="text-lg font-semibold tabular-nums"
               />
             </div>

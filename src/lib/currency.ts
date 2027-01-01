@@ -87,28 +87,159 @@ export function formatBDTCompact(amountMinor: number, useBengaliDigits = true): 
   return `${sign}৳${formatDigits(raw, useBengaliDigits)}`;
 }
 
+const ARITHMETIC_OP_REGEX = /[+\-*/×÷()]/;
+
 /**
- * Convert user-entered taka string (supports Bengali or English digits) into integer paisa.
- * Returns null if invalid. Uses string splitting to avoid floating-point drift.
+ * Normalize a user-entered amount/expression string (Bengali digits, ×/÷, currency symbol, commas).
  */
-export function parseAmountToMinor(input: string): number | null {
-  const cleaned = toEnglishDigits(input)
+function normalizeAmountExpression(input: string): string {
+  return toEnglishDigits(input)
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/−/g, "-")
     .replace(/[৳,\s]/g, "")
     .trim();
+}
 
-  if (!cleaned || !/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+export function hasArithmeticOperators(input: string): boolean {
+  const normalized = normalizeAmountExpression(input);
+  return ARITHMETIC_OP_REGEX.test(normalized);
+}
+
+/**
+ * Safely evaluate a basic arithmetic expression (+, -, *, /, parentheses) without eval().
+ * Returns the numeric value in Taka, or null if invalid or division by zero occurs.
+ */
+export function evaluateAmountExpression(input: string): number | null {
+  const expr = normalizeAmountExpression(input);
+  if (!expr) return null;
+
+  // Fast path for plain positive numbers to avoid any floating-point drift.
+  if (/^\d+(\.\d{1,2})?$/.test(expr)) {
+    const val = Number(expr);
+    return Number.isFinite(val) ? val : null;
+  }
+
+  // Only allow digits, decimal points, operators, and parentheses.
+  if (!/^[0-9.+\-*/()]+$/.test(expr)) {
     return null;
   }
 
-  const [wholeStr, fracStr = ""] = cleaned.split(".");
-  const whole = Number.parseInt(wholeStr, 10);
-  const paisa = Number.parseInt(fracStr.padEnd(2, "0"), 10);
+  let pos = 0;
 
-  if (!Number.isFinite(whole) || !Number.isFinite(paisa)) {
+  const parseExpression = (): number | null => {
+    let left = parseTerm();
+    if (left === null) return null;
+
+    while (pos < expr.length && (expr[pos] === "+" || expr[pos] === "-")) {
+      const op = expr[pos++];
+      const right = parseTerm();
+      if (right === null) return null;
+      left = op === "+" ? left + right : left - right;
+    }
+
+    return left;
+  };
+
+  const parseTerm = (): number | null => {
+    let left = parseFactor();
+    if (left === null) return null;
+
+    while (pos < expr.length && (expr[pos] === "*" || expr[pos] === "/")) {
+      const op = expr[pos++];
+      const right = parseFactor();
+      if (right === null) return null;
+      if (op === "/") {
+        if (right === 0) return null;
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+
+    return left;
+  };
+
+  const parseFactor = (): number | null => {
+    if (pos >= expr.length) return null;
+
+    if (expr[pos] === "+" || expr[pos] === "-") {
+      const sign = expr[pos++] === "-" ? -1 : 1;
+      const inner = parseFactor();
+      return inner === null ? null : sign * inner;
+    }
+
+    if (expr[pos] === "(") {
+      pos++;
+      const inner = parseExpression();
+      if (inner === null || expr[pos] !== ")") return null;
+      pos++;
+      return inner;
+    }
+
+    const start = pos;
+    let dotCount = 0;
+    while (pos < expr.length && ((expr[pos] >= "0" && expr[pos] <= "9") || expr[pos] === ".")) {
+      if (expr[pos] === ".") dotCount++;
+      pos++;
+    }
+
+    if (pos === start || dotCount > 1) return null;
+    const numStr = expr.slice(start, pos);
+    if (numStr === ".") return null;
+    const num = Number(numStr);
+    return Number.isFinite(num) ? num : null;
+  };
+
+  const result = parseExpression();
+  if (result === null || pos !== expr.length || !Number.isFinite(result)) {
     return null;
   }
 
-  const minor = whole * 100 + paisa;
+  return result;
+}
+
+/**
+ * Evaluate an expression and return an editable decimal string (e.g. "750" or "125.50"),
+ * or null if the expression is invalid or <= 0.
+ */
+export function evaluateAmountToInputString(input: string): string | null {
+  const minor = parseAmountToMinor(input);
+  if (minor === null) return null;
+  return minorToInputString(minor);
+}
+
+/**
+ * Convert user-entered taka string or arithmetic expression (supports Bengali or English digits)
+ * into integer paisa. Returns null if invalid.
+ */
+export function parseAmountToMinor(input: string): number | null {
+  const cleaned = normalizeAmountExpression(input);
+  if (!cleaned) return null;
+
+  if (/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+    const [wholeStr, fracStr = ""] = cleaned.split(".");
+    const whole = Number.parseInt(wholeStr, 10);
+    const paisa = Number.parseInt(fracStr.padEnd(2, "0"), 10);
+
+    if (!Number.isFinite(whole) || !Number.isFinite(paisa)) {
+      return null;
+    }
+
+    const minor = whole * 100 + paisa;
+    if (!Number.isSafeInteger(minor) || minor <= 0) {
+      return null;
+    }
+
+    return minor;
+  }
+
+  const evaluated = evaluateAmountExpression(cleaned);
+  if (evaluated === null || evaluated <= 0) {
+    return null;
+  }
+
+  const minor = Math.round(evaluated * 100);
   if (!Number.isSafeInteger(minor) || minor <= 0) {
     return null;
   }
