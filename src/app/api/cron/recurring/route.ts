@@ -4,6 +4,8 @@ import { revalidateRecurring } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentMonthDhakaISO, getDhakaDateParts } from "@/lib/timezone";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
   if (secret) {
