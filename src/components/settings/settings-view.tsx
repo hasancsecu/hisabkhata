@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import type { TransactionType, UserRole } from "@prisma/client";
 import {
   CheckCircle2,
   Download,
   Globe,
+  LifeBuoy,
   Loader2,
   LogOut,
   Moon,
@@ -646,6 +648,26 @@ export function SettingsView({
           )}
         </CardContent>
       </Card>
+
+      {/* Contact & Support Card (for regular users) */}
+      {!isAdmin && (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">মতামত ও সহায়তা</div>
+              <div className="text-xs text-muted-foreground">
+                কোনো প্রশ্ন বা পরামর্শ থাকলে সরাসরি অ্যাডমিনকে বার্তা পাঠান
+              </div>
+            </div>
+            <Button asChild variant="outline" className="w-full shrink-0 sm:w-auto">
+              <Link href="/contact" prefetch={false}>
+                <LifeBuoy className="h-4 w-4" />
+                <span>যোগাযোগ করুন</span>
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Logout Card (great for mobile!) */}
       <Card className="border-rose-200/80 dark:border-rose-500/25">

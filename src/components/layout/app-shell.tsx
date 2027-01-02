@@ -11,6 +11,7 @@ import {
   Grid2x2,
   HandCoins,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Mail,
   PanelLeftClose,
@@ -56,6 +57,7 @@ const TOOLS_NAV_ITEMS = [
   { href: "/budgets", label: "বাজেট", icon: PieChart },
   { href: "/recurring", label: "পুনরাবৃত্ত", icon: Repeat },
   { href: "/goals", label: "লক্ষ্যমাত্রা", icon: Target },
+  { href: "/contact", label: "যোগাযোগ / সহায়তা", icon: LifeBuoy },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ] as const;
 
