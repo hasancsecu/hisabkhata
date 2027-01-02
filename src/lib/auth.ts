@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { unstable_cache } from "next/cache";
@@ -16,6 +17,7 @@ export interface SessionPayload {
   userId: string;
   email: string;
   name: string;
+  role?: UserRole;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -30,6 +32,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
   return new SignJWT({
     email: payload.email,
     name: payload.name,
+    role: payload.role ?? "USER",
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
@@ -50,6 +53,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       userId: payload.sub,
       email: payload.email,
       name: payload.name,
+      role: payload.role === "ADMIN" ? "ADMIN" : "USER",
     };
   } catch {
     return null;
@@ -95,6 +99,10 @@ function getCachedUserById(userId: string) {
           id: true,
           email: true,
           name: true,
+          role: true,
+          isActive: true,
+          adminScopes: true,
+          mustChangePassword: true,
           timezone: true,
           currency: true,
           useBengaliDigits: true,
@@ -120,7 +128,7 @@ export const getCurrentUser = cache(async () => {
   if (!session) return null;
 
   const user = await getCachedUserById(session.userId);
-  if (!user) return null;
+  if (!user || !user.isActive) return null;
 
   return {
     ...user,

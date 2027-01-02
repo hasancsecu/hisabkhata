@@ -52,11 +52,20 @@ export function GlobalSearch({
   open,
   onOpenChange,
   useBengaliDigits,
+  isAdmin = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   useBengaliDigits: boolean;
+  isAdmin?: boolean;
 }) {
+  const quickNav = React.useMemo(
+    () =>
+      isAdmin
+        ? [...QUICK_NAV, { href: "/admin", label: "অ্যাডমিন প্যানেল" }]
+        : QUICK_NAV,
+    [isAdmin]
+  );
   const router = useRouter();
   const [query, setQuery] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -180,7 +189,7 @@ export function GlobalSearch({
                 দ্রুত নেভিগেশন
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {QUICK_NAV.map((item) => (
+                {quickNav.map((item) => (
                   <button
                     key={item.href}
                     type="button"

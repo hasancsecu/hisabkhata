@@ -1,5 +1,6 @@
 import { PrismaClient, type TransactionType, type DueDirection, type DueStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { ALL_ADMIN_SCOPES } from "../src/lib/admin-scopes";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_INVESTMENT_CATEGORIES,
@@ -375,7 +376,51 @@ async function main() {
     console.log(`${dueSeed.length}টি বাকি/দেনা রেকর্ড যোগ করা হয়েছে।`);
   }
 
+  // Ensure Admin User exists idempotently
+  const adminEmail = "admin@hisabkhata.com";
+  const adminTempPasswordHash = await bcrypt.hash("123456", 10);
+  const adminUser = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      role: "ADMIN",
+      isActive: true,
+      adminScopes: ALL_ADMIN_SCOPES,
+    },
+    create: {
+      email: adminEmail,
+      name: "সিস্টেম অ্যাডমিন",
+      passwordHash: adminTempPasswordHash,
+      role: "ADMIN",
+      isActive: true,
+      adminScopes: ALL_ADMIN_SCOPES,
+      mustChangePassword: true,
+      timezone: "Asia/Dhaka",
+      currency: "BDT",
+      useBengaliDigits: true,
+    },
+  });
+
+  await prisma.category.createMany({
+    data: DEFAULT_CATEGORIES.map((cat) => ({
+      userId: adminUser.id,
+      name: cat.name,
+      type: cat.type,
+      color: cat.color,
+    })),
+    skipDuplicates: true,
+  });
+
+  await prisma.investmentCategory.createMany({
+    data: DEFAULT_INVESTMENT_CATEGORIES.map((cat) => ({
+      userId: adminUser.id,
+      name: cat.name,
+      color: cat.color,
+    })),
+    skipDuplicates: true,
+  });
+
   console.log(`সিড সম্পন্ন! ডেমো লগইন -> ইমেইল: ${DEMO_EMAIL} | পাসওয়ার্ড: ${DEMO_PASSWORD}`);
+  console.log(`অ্যাডমিন লগইন -> ইমেইল: ${adminEmail} | অস্থায়ী পাসওয়ার্ড: 123456`);
 }
 
 main()

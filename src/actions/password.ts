@@ -3,6 +3,7 @@
 import crypto from "node:crypto";
 import { headers } from "next/headers";
 import { hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { revalidateUserProfile } from "@/lib/cache";
 import { sendPasswordResetEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 import {
@@ -151,7 +152,7 @@ export async function resetPasswordAction(input: {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
-        data: { passwordHash: newHash },
+        data: { passwordHash: newHash, mustChangePassword: false },
       }),
       prisma.passwordResetToken.update({
         where: { id: record.id },
@@ -213,8 +214,9 @@ export async function changePasswordAction(input: {
     const newHash = await hashPassword(parsed.data.newPassword);
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: newHash },
+      data: { passwordHash: newHash, mustChangePassword: false },
     });
+    revalidateUserProfile(user.id);
 
     return { ok: true, message: "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!" };
   } catch (err) {

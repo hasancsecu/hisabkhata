@@ -4,14 +4,21 @@ import { getSessionSecret, SESSION_COOKIE_NAME } from "./lib/session-constants";
 
 const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
 
-async function hasValidSession(request: NextRequest): Promise<boolean> {
+async function getSessionRole(
+  request: NextRequest
+): Promise<{ authenticated: boolean; role: string | null }> {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return false;
+  if (!token) return { authenticated: false, role: null };
   try {
-    await jwtVerify(token, getSessionSecret(), { algorithms: ["HS256"] });
-    return true;
+    const { payload } = await jwtVerify(token, getSessionSecret(), {
+      algorithms: ["HS256"],
+    });
+    return {
+      authenticated: true,
+      role: typeof payload.role === "string" ? payload.role : "USER",
+    };
   } catch {
-    return false;
+    return { authenticated: false, role: null };
   }
 }
 
@@ -37,7 +44,7 @@ export async function middleware(request: NextRequest) {
   const isPublicAuthPage = PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
-  const authenticated = await hasValidSession(request);
+  const { authenticated, role } = await getSessionRole(request);
 
   if (pathname.startsWith("/api/")) {
     if (!authenticated) {
@@ -62,6 +69,13 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set("next", pathname);
     }
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    role !== "ADMIN"
+  ) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();

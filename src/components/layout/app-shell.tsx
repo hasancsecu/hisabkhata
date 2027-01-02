@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   BarChart3,
   ChartNoAxesCombined,
@@ -18,8 +19,10 @@ import {
   Repeat,
   Search,
   Settings,
+  ShieldCheck,
   Target,
 } from "lucide-react";
+import type { UserRole } from "@prisma/client";
 import { logoutAction } from "@/actions/auth";
 import { AppLogo } from "@/components/brand/app-logo";
 import { OfflineSyncPill } from "@/components/pwa/offline-sync-pill";
@@ -55,17 +58,14 @@ const TOOLS_NAV_ITEMS = [
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ] as const;
 
-const ALL_NAV_ITEMS = [...PRIMARY_NAV_ITEMS, ...TOOLS_NAV_ITEMS];
 const MOBILE_PRIMARY_ITEMS = PRIMARY_NAV_ITEMS.slice(0, 4);
-const MOBILE_MORE_ITEMS = [
-  { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
-  ...TOOLS_NAV_ITEMS,
-];
 
 interface AppShellUser {
   id: string;
   name: string;
   email: string;
+  role?: UserRole;
+  mustChangePassword?: boolean;
   useBengaliDigits: boolean;
 }
 
@@ -125,8 +125,31 @@ function ShellInner({
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const activeNav = ALL_NAV_ITEMS.find((n) => isActive(n.href)) ?? PRIMARY_NAV_ITEMS[0];
-  const isMoreActive = MOBILE_MORE_ITEMS.some((n) => isActive(n.href));
+  const isAdmin = user.role === "ADMIN";
+  const toolsNavItems = React.useMemo(
+    () =>
+      isAdmin
+        ? [
+            ...TOOLS_NAV_ITEMS,
+            { href: "/admin", label: "অ্যাডমিন প্যানেল", icon: ShieldCheck },
+          ]
+        : [...TOOLS_NAV_ITEMS],
+    [isAdmin]
+  );
+  const allNavItems = React.useMemo(
+    () => [...PRIMARY_NAV_ITEMS, ...toolsNavItems],
+    [toolsNavItems]
+  );
+  const mobileMoreItems = React.useMemo(
+    () => [
+      { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
+      ...toolsNavItems,
+    ],
+    [toolsNavItems]
+  );
+
+  const activeNav = allNavItems.find((n) => isActive(n.href)) ?? PRIMARY_NAV_ITEMS[0];
+  const isMoreActive = mobileMoreItems.some((n) => isActive(n.href));
   const userInitial = (user.name.trim().charAt(0) || "হ").toUpperCase();
 
   return (
@@ -214,7 +237,7 @@ function ShellInner({
               </p>
             )}
             <div className="space-y-1">
-              {TOOLS_NAV_ITEMS.map((item) => {
+              {toolsNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
                 return (
@@ -340,6 +363,21 @@ function ShellInner({
         {/* Page Content */}
         <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto overflow-x-clip px-3.5 py-4 pb-28 sm:px-6 sm:py-6 md:pb-10">
           <InstallAppBanner />
+          {user.mustChangePassword && (
+            <Link
+              href="/settings"
+              prefetch={false}
+              className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-50/90 px-3.5 py-2.5 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100/80 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 sm:text-sm"
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  নিরাপত্তার জন্য অনুগ্রহ করে সেটিংস থেকে আপনার অস্থায়ী পাসওয়ার্ডটি পরিবর্তন করুন।
+                </span>
+              </span>
+              <span className="shrink-0 font-semibold underline">পরিবর্তন করুন</span>
+            </Link>
+          )}
           {children}
         </main>
       </div>
@@ -412,7 +450,7 @@ function ShellInner({
             <DrawerDescription>সব পেজ ও ক্যালকুলেটর এখানে পাবেন</DrawerDescription>
           </DrawerHeader>
           <div className="grid grid-cols-3 gap-2.5 px-4 pb-6 pt-2">
-            {MOBILE_MORE_ITEMS.map((item) => {
+            {mobileMoreItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
               return (
@@ -459,6 +497,7 @@ function ShellInner({
         open={searchOpen}
         onOpenChange={setSearchOpen}
         useBengaliDigits={user.useBengaliDigits}
+        isAdmin={isAdmin}
       />
     </div>
   );

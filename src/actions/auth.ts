@@ -49,10 +49,18 @@ export async function loginAction(formData: {
       return { ok: false, error: "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়" };
     }
 
+    if (!user.isActive) {
+      return {
+        ok: false,
+        error: "আপনার অ্যাকাউন্টটি স্থগিত করা হয়েছে। অ্যাডমিনের সাথে যোগাযোগ করুন।",
+      };
+    }
+
     await setSessionCookie({
       userId: user.id,
       email: user.email,
       name: user.name,
+      role: user.role,
     });
 
     return { ok: true, message: "সফলভাবে লগইন হয়েছে" };

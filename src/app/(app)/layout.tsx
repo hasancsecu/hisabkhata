@@ -24,6 +24,8 @@ export default async function AuthenticatedLayout({
         id: user.id,
         name: user.name,
         email: user.email,
+        role: user.role,
+        mustChangePassword: user.mustChangePassword,
         useBengaliDigits: user.useBengaliDigits,
       }}
       categories={categories}
