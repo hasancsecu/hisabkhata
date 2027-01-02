@@ -64,6 +64,8 @@ model User {
   budgets              Budget[]
   recurringRules       RecurringRule[]
   savingsGoals         SavingsGoal[]
+  sentAdminEmails      AdminEmailLog[]      @relation("AdminEmailSender")
+  receivedAdminEmails  AdminEmailLog[]      @relation("AdminEmailRecipient")
 }
 
 model Category {
@@ -235,4 +237,25 @@ model SavingsGoal {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model AdminEmailLog {
+  id             String   @id @default(cuid())
+  sentById       String
+  recipientId    String?
+  recipientEmail String
+  recipientName  String
+  targetMode     String
+  subject        String
+  message        String
+  status         String   @default("SENT")
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  sentBy         User     @relation("AdminEmailSender", fields: [sentById], references: [id], onDelete: Cascade)
+  recipient      User?    @relation("AdminEmailRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([recipientEmail])
+  @@index([sentById])
 }

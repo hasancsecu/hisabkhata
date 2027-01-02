@@ -4,7 +4,7 @@ import { AdminEmailView } from "@/components/admin/admin-email-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { hasAdminScope, requireAdmin } from "@/lib/admin-auth";
-import { getAdminOverviewData } from "@/lib/admin-data";
+import { getAdminEmailLogs, getAdminOverviewData } from "@/lib/admin-data";
 import { ADMIN_SCOPES } from "@/lib/admin-scopes";
 
 export const metadata: Metadata = {
@@ -38,7 +38,10 @@ export default async function AdminEmailPage() {
     );
   }
 
-  const { users } = await getAdminOverviewData();
+  const [{ users }, logs] = await Promise.all([
+    getAdminOverviewData(),
+    getAdminEmailLogs(100),
+  ]);
 
   return (
     <AdminEmailView
@@ -51,6 +54,8 @@ export default async function AdminEmailPage() {
           role: u.role,
           isActive: u.isActive,
         }))}
+      logs={logs}
+      useBengaliDigits={admin.useBengaliDigits}
     />
   );
 }

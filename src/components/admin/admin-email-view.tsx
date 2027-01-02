@@ -2,9 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Mail, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Mail,
+  Search,
+  Send,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { sendAdminEmailAction } from "@/actions/admin";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +34,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import type { AdminEmailLogItem } from "@/lib/admin-data";
+import { formatDigits } from "@/lib/currency";
+import { formatDhakaDate, formatDhakaTime } from "@/lib/timezone";
 
 interface EmailUserOption {
   id: string;
@@ -32,7 +46,22 @@ interface EmailUserOption {
   isActive: boolean;
 }
 
-export function AdminEmailView({ users }: { users: EmailUserOption[] }) {
+const TARGET_LABELS: Record<string, string> = {
+  SINGLE: "একক",
+  ALL_ACTIVE: "সকল সক্রিয়",
+  ALL: "সকল ব্যবহারকারী",
+};
+
+export function AdminEmailView({
+  users,
+  logs,
+  useBengaliDigits,
+}: {
+  users: EmailUserOption[];
+  logs: AdminEmailLogItem[];
+  useBengaliDigits: boolean;
+}) {
+  const router = useRouter();
   const [target, setTarget] = React.useState<"SINGLE" | "ALL_ACTIVE" | "ALL">(
     "ALL_ACTIVE"
   );
@@ -41,7 +70,19 @@ export function AdminEmailView({ users }: { users: EmailUserOption[] }) {
   );
   const [subject, setSubject] = React.useState("");
   const [message, setMessage] = React.useState("");
+  const [historyQuery, setHistoryQuery] = React.useState("");
   const [isPending, startTransition] = React.useTransition();
+
+  const filteredLogs = React.useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return logs;
+    return logs.filter(
+      (l) =>
+        l.recipientName.toLowerCase().includes(q) ||
+        l.recipientEmail.toLowerCase().includes(q) ||
+        l.subject.toLowerCase().includes(q)
+    );
+  }, [logs, historyQuery]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,11 +95,13 @@ export function AdminEmailView({ users }: { users: EmailUserOption[] }) {
       });
       if (!res.ok) {
         toast.error(res.error);
+        router.refresh();
         return;
       }
       toast.success(res.message ?? "ইমেইল পাঠানো হয়েছে");
       setSubject("");
       setMessage("");
+      router.refresh();
     });
   };
 
@@ -170,6 +213,96 @@ export function AdminEmailView({ users }: { users: EmailUserOption[] }) {
               )}
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Email Sending History */}
+      <Card>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Clock className="h-4 w-4 text-primary" />
+              <span>
+                ইমেইল পাঠানোর ইতিহাস ({formatDigits(filteredLogs.length, useBengaliDigits)})
+              </span>
+            </CardTitle>
+            <CardDescription>
+              কাকে এবং কখন ইমেইল পাঠানো হয়েছে তার সর্বশেষ ১০০টি রেকর্ড
+            </CardDescription>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="নাম, ইমেইল বা বিষয় খুঁজুন..."
+              value={historyQuery}
+              onChange={(e) => setHistoryQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2.5">
+          {filteredLogs.length === 0 ? (
+            <div className="rounded-xl bg-secondary/40 p-6 text-center text-sm text-muted-foreground">
+              এখনো কোনো ইমেইল পাঠানোর ইতিহাস নেই।
+            </div>
+          ) : (
+            filteredLogs.map((log) => (
+              <div
+                key={log.id}
+                className="flex flex-col gap-2 rounded-xl border border-border/70 bg-background/60 p-3.5 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">
+                      {log.recipientName}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      ({log.recipientEmail})
+                    </span>
+                    {log.status === "SENT" ? (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-emerald-500/40 text-[10px] text-emerald-700 dark:text-emerald-300"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        সফল
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-rose-500/40 text-[10px] text-rose-700 dark:text-rose-300"
+                      >
+                        <XCircle className="h-3 w-3" />
+                        ব্যর্থ
+                      </Badge>
+                    )}
+                    <Badge variant="secondary" className="text-[10px]">
+                      {TARGET_LABELS[log.targetMode] ?? log.targetMode}
+                    </Badge>
+                  </div>
+                  <div className="text-xs font-medium text-foreground">
+                    বিষয়: {log.subject}
+                  </div>
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {log.message}
+                  </p>
+                  {log.errorMessage && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                      ত্রুটি: {log.errorMessage}
+                    </p>
+                  )}
+                </div>
+
+                <div className="shrink-0 text-left text-[11px] text-muted-foreground sm:text-right">
+                  <div className="font-medium text-foreground">
+                    {formatDhakaDate(log.createdAt, useBengaliDigits)}
+                  </div>
+                  <div>{formatDhakaTime(log.createdAt, useBengaliDigits)}</div>
+                  <div>প্রেরক: {log.sentByName}</div>
+                </div>
+              </div>
+            ))
+          )}
         </CardContent>
       </Card>
     </div>

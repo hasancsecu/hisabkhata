@@ -366,3 +366,53 @@ export async function getAdminUserDetail(userId: string) {
     recurringRules: user.recurringRules,
   };
 }
+
+export interface AdminEmailLogItem {
+  id: string;
+  recipientEmail: string;
+  recipientName: string;
+  targetMode: string;
+  subject: string;
+  message: string;
+  status: string;
+  errorMessage: string | null;
+  createdAt: string;
+  sentByName: string;
+}
+
+export async function getAdminEmailLogs(limit = 100): Promise<AdminEmailLogItem[]> {
+  try {
+    const rows = await prisma.adminEmailLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        recipientEmail: true,
+        recipientName: true,
+        targetMode: true,
+        subject: true,
+        message: true,
+        status: true,
+        errorMessage: true,
+        createdAt: true,
+        sentBy: { select: { name: true } },
+      },
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      recipientEmail: r.recipientEmail,
+      recipientName: r.recipientName,
+      targetMode: r.targetMode,
+      subject: r.subject,
+      message: r.message,
+      status: r.status,
+      errorMessage: r.errorMessage,
+      createdAt: r.createdAt.toISOString(),
+      sentByName: r.sentBy.name,
+    }));
+  } catch (err) {
+    console.error("getAdminEmailLogs error:", err);
+    return [];
+  }
+}

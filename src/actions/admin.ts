@@ -338,7 +338,7 @@ export async function sendAdminEmailAction(input: {
           : target === "ALL_ACTIVE"
             ? { isActive: true, role: "USER" }
             : { role: "USER" },
-      select: { email: true, name: true },
+      select: { id: true, email: true, name: true },
     });
 
     if (recipients.length === 0) {
@@ -347,20 +347,65 @@ export async function sendAdminEmailAction(input: {
 
     const appUrl = await resolveAppOrigin();
     let sent = 0;
+    let failed = 0;
     for (const r of recipients) {
-      await sendAdminEmail({
-        to: r.email,
-        name: r.name,
-        subject,
-        message,
-        appUrl,
-      });
-      sent++;
+      try {
+        await sendAdminEmail({
+          to: r.email,
+          name: r.name,
+          subject,
+          message,
+          appUrl,
+        });
+        sent++;
+        await prisma.adminEmailLog.create({
+          data: {
+            sentById: auth.admin.id,
+            recipientId: r.id,
+            recipientEmail: r.email,
+            recipientName: r.name,
+            targetMode: target,
+            subject,
+            message,
+            status: "SENT",
+          },
+        });
+      } catch (sendErr) {
+        failed++;
+        const errMsg =
+          sendErr instanceof Error ? sendErr.message : "Unknown error";
+        await prisma.adminEmailLog.create({
+          data: {
+            sentById: auth.admin.id,
+            recipientId: r.id,
+            recipientEmail: r.email,
+            recipientName: r.name,
+            targetMode: target,
+            subject,
+            message,
+            status: "FAILED",
+            errorMessage: errMsg.slice(0, 300),
+          },
+        });
+      }
+    }
+
+    revalidatePath("/admin/email");
+
+    if (sent === 0 && failed > 0) {
+      return {
+        ok: false,
+        error:
+          "ইমেইল পাঠানো যায়নি। GMAIL_USER ও GMAIL_APP_PASSWORD কনফিগারেশন যাচাই করুন।",
+      };
     }
 
     return {
       ok: true,
-      message: `${sent}টি ইমেইল সফলভাবে পাঠানো হয়েছে`,
+      message:
+        failed > 0
+          ? `${sent}টি ইমেইল পাঠানো হয়েছে, ${failed}টি ব্যর্থ হয়েছে`
+          : `${sent}টি ইমেইল সফলভাবে পাঠানো হয়েছে`,
       data: { sent },
     };
   } catch (err) {
