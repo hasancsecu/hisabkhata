@@ -66,6 +66,7 @@ model User {
   savingsGoals         SavingsGoal[]
   sentAdminEmails      AdminEmailLog[]      @relation("AdminEmailSender")
   receivedAdminEmails  AdminEmailLog[]      @relation("AdminEmailRecipient")
+  contactMessages      ContactMessage[]
 }
 
 model Category {
@@ -258,4 +259,21 @@ model AdminEmailLog {
   @@index([createdAt])
   @@index([recipientEmail])
   @@index([sentById])
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  userId      String?
+  senderName  String
+  senderEmail String
+  subject     String
+  message     String
+  status      String   @default("UNREAD")
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([userId])
 }

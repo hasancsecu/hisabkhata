@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { sendContactAdminEmail } from "@/lib/mail";
+import { prisma } from "@/lib/prisma";
 import { extractFieldErrors, type ActionResult } from "@/lib/validators";
 
 const contactSchema = z.object({
@@ -34,12 +36,25 @@ export async function sendContactMessageAction(input: {
   }
 
   try {
+    await prisma.contactMessage.create({
+      data: {
+        userId: user.id,
+        senderName: user.name,
+        senderEmail: user.email,
+        subject: parsed.data.subject,
+        message: parsed.data.message,
+        status: "UNREAD",
+      },
+    });
+
     await sendContactAdminEmail({
       fromName: user.name,
       fromEmail: user.email,
       subject: parsed.data.subject,
       message: parsed.data.message,
     });
+
+    revalidatePath("/admin/messages");
 
     return {
       ok: true,

@@ -417,3 +417,39 @@ export async function sendAdminEmailAction(input: {
     };
   }
 }
+
+export async function adminUpdateContactMessageStatusAction(
+  messageId: string,
+  status: "UNREAD" | "READ" | "REPLIED"
+): Promise<ActionResult> {
+  const auth = await authorizeAdminAction(ADMIN_SCOPES.USERS_WRITE);
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  try {
+    await prisma.contactMessage.update({
+      where: { id: messageId },
+      data: { status },
+    });
+    revalidatePath("/admin/messages");
+    return { ok: true, message: "বার্তার অবস্থা হালনাগাদ হয়েছে" };
+  } catch (err) {
+    console.error("adminUpdateContactMessageStatusAction error:", err);
+    return { ok: false, error: "বার্তার অবস্থা পরিবর্তন করা যায়নি" };
+  }
+}
+
+export async function adminDeleteContactMessageAction(
+  messageId: string
+): Promise<ActionResult> {
+  const auth = await authorizeAdminAction(ADMIN_SCOPES.USERS_DATA);
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  try {
+    await prisma.contactMessage.delete({ where: { id: messageId } });
+    revalidatePath("/admin/messages");
+    return { ok: true, message: "বার্তাটি মুছে ফেলা হয়েছে" };
+  } catch (err) {
+    console.error("adminDeleteContactMessageAction error:", err);
+    return { ok: false, error: "বার্তাটি মুছে ফেলা যায়নি" };
+  }
+}

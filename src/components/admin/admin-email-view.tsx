@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
   Select,
   SelectContent,
@@ -71,6 +72,8 @@ export function AdminEmailView({
   const [subject, setSubject] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [historyQuery, setHistoryQuery] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
   const [isPending, startTransition] = React.useTransition();
 
   const filteredLogs = React.useMemo(() => {
@@ -83,6 +86,17 @@ export function AdminEmailView({
         l.subject.toLowerCase().includes(q)
     );
   }, [logs, historyQuery]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [historyQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedLogs = filteredLogs.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,7 +260,8 @@ export function AdminEmailView({
               এখনো কোনো ইমেইল পাঠানোর ইতিহাস নেই।
             </div>
           ) : (
-            filteredLogs.map((log) => (
+            <>
+              {pagedLogs.map((log) => (
               <div
                 key={log.id}
                 className="flex flex-col gap-2 rounded-xl border border-border/70 bg-background/60 p-3.5 sm:flex-row sm:items-start sm:justify-between"
@@ -301,7 +316,19 @@ export function AdminEmailView({
                   <div>প্রেরক: {log.sentByName}</div>
                 </div>
               </div>
-            ))
+            ))}
+              <PaginationControls
+                totalItems={filteredLogs.length}
+                page={safePage}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(n) => {
+                  setPageSize(n);
+                  setPage(1);
+                }}
+                useBengaliDigits={useBengaliDigits}
+              />
+            </>
           )}
         </CardContent>
       </Card>

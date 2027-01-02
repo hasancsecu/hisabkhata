@@ -65,6 +65,7 @@ export function GlobalSearch({
       isAdmin
         ? [
             { href: "/admin", label: "অ্যাডমিন প্যানেল" },
+            { href: "/admin/messages", label: "ব্যবহারকারীর বার্তা" },
             { href: "/admin/email", label: "ইমেইল পাঠান" },
             { href: "/settings", label: "সেটিংস" },
           ]

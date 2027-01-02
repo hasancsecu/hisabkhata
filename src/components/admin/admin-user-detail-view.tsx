@@ -29,6 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_SCOPES, type AdminScope } from "@/lib/admin-scopes";
 import type { getAdminUserDetail } from "@/lib/admin-data";
@@ -67,7 +68,19 @@ export function AdminUserDetailView({
     id: string;
     label: string;
   } | null>(null);
+  const [activeTab, setActiveTab] = React.useState("transactions");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
   const [isPending, startTransition] = React.useTransition();
+
+  const paginate = <T,>(list: T[]) => {
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    const safePage = Math.min(page, totalPages);
+    return {
+      safePage,
+      paged: list.slice((safePage - 1) * pageSize, safePage * pageSize),
+    };
+  };
 
   const handleConfirmToggleStatus = () => {
     startTransition(async () => {
@@ -208,7 +221,14 @@ export function AdminUserDetailView({
       </div>
 
       {/* Detailed Records Tabs */}
-      <Tabs defaultValue="transactions" className="space-y-3">
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => {
+          setActiveTab(v);
+          setPage(1);
+        }}
+        className="space-y-3"
+      >
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="transactions">
             লেনদেন ({formatDigits(detail.transactions.length, useBengaliDigits)})
@@ -241,50 +261,66 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.transactions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো লেনদেন নেই।</p>
-              ) : (
-                detail.transactions.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <Badge variant={t.type === "INCOME" ? "income" : "expense"}>
-                          {t.type === "INCOME" ? "আয়" : "ব্যয়"}
-                        </Badge>
-                        <span className="truncate text-sm font-semibold">
-                          {t.categoryName ?? "ক্যাটাগরিহীন"}
-                        </span>
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.transactions);
+                return (
+                  <>
+                    {paged.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <Badge variant={t.type === "INCOME" ? "income" : "expense"}>
+                              {t.type === "INCOME" ? "আয়" : "ব্যয়"}
+                            </Badge>
+                            <span className="truncate text-sm font-semibold">
+                              {t.categoryName ?? "ক্যাটাগরিহীন"}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {formatDhakaDate(t.occurredAt, useBengaliDigits)}
+                            {t.note ? ` · ${t.note}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatBDT(t.amountMinor, useBengaliDigits)}
+                          </span>
+                          {canManageData && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-rose-600"
+                              onClick={() =>
+                                setDeleteRecord({
+                                  type: "transaction",
+                                  id: t.id,
+                                  label: `${t.categoryName ?? "লেনদেন"} (${formatBDT(t.amountMinor, useBengaliDigits)})`,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {formatDhakaDate(t.occurredAt, useBengaliDigits)}
-                        {t.note ? ` · ${t.note}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums">
-                        {formatBDT(t.amountMinor, useBengaliDigits)}
-                      </span>
-                      {canManageData && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-rose-600"
-                          onClick={() =>
-                            setDeleteRecord({
-                              type: "transaction",
-                              id: t.id,
-                              label: `${t.categoryName ?? "লেনদেন"} (${formatBDT(t.amountMinor, useBengaliDigits)})`,
-                            })
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.transactions.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
@@ -297,53 +333,69 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.dueRecords.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো বাকি/দেনা নেই।</p>
-              ) : (
-                detail.dueRecords.map((d) => (
-                  <div
-                    key={d.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-semibold">
-                          {d.counterpartyName}
-                        </span>
-                        <Badge
-                          variant={
-                            d.direction === "RECEIVABLE" ? "receivable" : "payable"
-                          }
-                        >
-                          {DUE_DIRECTION_SHORT_LABELS[d.direction]}
-                        </Badge>
-                        <Badge variant="outline" className="text-[10px]">
-                          {DUE_STATUS_SHORT_LABELS[d.status]}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        মোট: {formatBDT(d.principalMinor, useBengaliDigits)} · বাকি:{" "}
-                        {formatBDT(d.remainingMinor, useBengaliDigits)} · কিস্তি:{" "}
-                        {formatDigits(d.paymentsCount, useBengaliDigits)}টি
-                      </p>
-                    </div>
-                    {canManageData && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-8 w-8 text-rose-600"
-                        onClick={() =>
-                          setDeleteRecord({
-                            type: "due",
-                            id: d.id,
-                            label: d.counterpartyName,
-                          })
-                        }
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.dueRecords);
+                return (
+                  <>
+                    {paged.map((d) => (
+                      <div
+                        key={d.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                ))
-              )}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-semibold">
+                              {d.counterpartyName}
+                            </span>
+                            <Badge
+                              variant={
+                                d.direction === "RECEIVABLE" ? "receivable" : "payable"
+                              }
+                            >
+                              {DUE_DIRECTION_SHORT_LABELS[d.direction]}
+                            </Badge>
+                            <Badge variant="outline" className="text-[10px]">
+                              {DUE_STATUS_SHORT_LABELS[d.status]}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            মোট: {formatBDT(d.principalMinor, useBengaliDigits)} · বাকি:{" "}
+                            {formatBDT(d.remainingMinor, useBengaliDigits)} · কিস্তি:{" "}
+                            {formatDigits(d.paymentsCount, useBengaliDigits)}টি
+                          </p>
+                        </div>
+                        {canManageData && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-rose-600"
+                            onClick={() =>
+                              setDeleteRecord({
+                                type: "due",
+                                id: d.id,
+                                label: d.counterpartyName,
+                              })
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.dueRecords.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
@@ -356,43 +408,59 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.investments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো বিনিয়োগ নেই।</p>
-              ) : (
-                detail.investments.map((i) => (
-                  <div
-                    key={i.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold">{i.name}</div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {i.categoryName ?? "বিনিয়োগ"} ·{" "}
-                        {formatDhakaDate(i.investedAt, useBengaliDigits)}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums">
-                        {formatBDT(i.amountMinor, useBengaliDigits)}
-                      </span>
-                      {canManageData && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-rose-600"
-                          onClick={() =>
-                            setDeleteRecord({
-                              type: "investment",
-                              id: i.id,
-                              label: i.name,
-                            })
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.investments);
+                return (
+                  <>
+                    {paged.map((i) => (
+                      <div
+                        key={i.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold">{i.name}</div>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {i.categoryName ?? "বিনিয়োগ"} ·{" "}
+                            {formatDhakaDate(i.investedAt, useBengaliDigits)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatBDT(i.amountMinor, useBengaliDigits)}
+                          </span>
+                          {canManageData && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-rose-600"
+                              onClick={() =>
+                                setDeleteRecord({
+                                  type: "investment",
+                                  id: i.id,
+                                  label: i.name,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.investments.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
@@ -405,40 +473,56 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.budgets.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো বাজেট নেই।</p>
-              ) : (
-                detail.budgets.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div>
-                      <div className="text-sm font-semibold">{b.categoryName}</div>
-                      <p className="text-xs text-muted-foreground">মাস: {b.month}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums">
-                        {formatBDT(b.limitMinor, useBengaliDigits)}
-                      </span>
-                      {canManageData && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-rose-600"
-                          onClick={() =>
-                            setDeleteRecord({
-                              type: "budget",
-                              id: b.id,
-                              label: `${b.categoryName} (${b.month})`,
-                            })
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.budgets);
+                return (
+                  <>
+                    {paged.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                      >
+                        <div>
+                          <div className="text-sm font-semibold">{b.categoryName}</div>
+                          <p className="text-xs text-muted-foreground">মাস: {b.month}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatBDT(b.limitMinor, useBengaliDigits)}
+                          </span>
+                          {canManageData && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-rose-600"
+                              onClick={() =>
+                                setDeleteRecord({
+                                  type: "budget",
+                                  id: b.id,
+                                  label: `${b.categoryName} (${b.month})`,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.budgets.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
@@ -451,38 +535,54 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.savingsGoals.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো লক্ষ্যমাত্রা নেই।</p>
-              ) : (
-                detail.savingsGoals.map((g) => (
-                  <div
-                    key={g.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div>
-                      <div className="text-sm font-semibold">{g.name}</div>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        জমা: {formatBDT(g.savedMinor, useBengaliDigits)} / লক্ষ্য:{" "}
-                        {formatBDT(g.targetMinor, useBengaliDigits)}
-                      </p>
-                    </div>
-                    {canManageData && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-8 w-8 text-rose-600"
-                        onClick={() =>
-                          setDeleteRecord({
-                            type: "goal",
-                            id: g.id,
-                            label: g.name,
-                          })
-                        }
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.savingsGoals);
+                return (
+                  <>
+                    {paged.map((g) => (
+                      <div
+                        key={g.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                ))
-              )}
+                        <div>
+                          <div className="text-sm font-semibold">{g.name}</div>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            জমা: {formatBDT(g.savedMinor, useBengaliDigits)} / লক্ষ্য:{" "}
+                            {formatBDT(g.targetMinor, useBengaliDigits)}
+                          </p>
+                        </div>
+                        {canManageData && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-rose-600"
+                            onClick={() =>
+                              setDeleteRecord({
+                                type: "goal",
+                                id: g.id,
+                                label: g.name,
+                              })
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.savingsGoals.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
@@ -495,48 +595,64 @@ export function AdminUserDetailView({
             <CardContent className="space-y-2">
               {detail.recurringRules.length === 0 ? (
                 <p className="text-sm text-muted-foreground">কোনো পুনরাবৃত্ত নিয়ম নেই।</p>
-              ) : (
-                detail.recurringRules.map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold">{r.title}</span>
-                        <Badge variant="outline" className="text-[10px]">
-                          {RECURRING_KIND_LABELS[r.kind]}
-                        </Badge>
+              ) : (() => {
+                const { paged, safePage } = paginate(detail.recurringRules);
+                return (
+                  <>
+                    {paged.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold">{r.title}</span>
+                            <Badge variant="outline" className="text-[10px]">
+                              {RECURRING_KIND_LABELS[r.kind]}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            প্রতি মাসের {formatDigits(r.dayOfMonth, useBengaliDigits)} তারিখ ·{" "}
+                            {r.active ? "চালু" : "বন্ধ"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatBDT(r.amountMinor, useBengaliDigits)}
+                          </span>
+                          {canManageData && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-rose-600"
+                              onClick={() =>
+                                setDeleteRecord({
+                                  type: "recurring",
+                                  id: r.id,
+                                  label: r.title,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        প্রতি মাসের {formatDigits(r.dayOfMonth, useBengaliDigits)} তারিখ ·{" "}
-                        {r.active ? "চালু" : "বন্ধ"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums">
-                        {formatBDT(r.amountMinor, useBengaliDigits)}
-                      </span>
-                      {canManageData && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-rose-600"
-                          onClick={() =>
-                            setDeleteRecord({
-                              type: "recurring",
-                              id: r.id,
-                              label: r.title,
-                            })
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+                    ))}
+                    <PaginationControls
+                      totalItems={detail.recurringRules.length}
+                      page={safePage}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={(n) => {
+                        setPageSize(n);
+                        setPage(1);
+                      }}
+                      useBengaliDigits={useBengaliDigits}
+                    />
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>

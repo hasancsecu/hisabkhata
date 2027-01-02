@@ -416,3 +416,49 @@ export async function getAdminEmailLogs(limit = 100): Promise<AdminEmailLogItem[
     return [];
   }
 }
+
+export interface AdminContactMessageItem {
+  id: string;
+  userId: string | null;
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
+export async function getAdminContactMessages(
+  limit = 100
+): Promise<AdminContactMessageItem[]> {
+  try {
+    const rows = await prisma.contactMessage.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        userId: true,
+        senderName: true,
+        senderEmail: true,
+        subject: true,
+        message: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.userId,
+      senderName: r.senderName,
+      senderEmail: r.senderEmail,
+      subject: r.subject,
+      message: r.message,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  } catch (err) {
+    console.error("getAdminContactMessages error:", err);
+    return [];
+  }
+}

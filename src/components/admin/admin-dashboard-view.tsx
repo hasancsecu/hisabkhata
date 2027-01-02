@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
   Select,
   SelectContent,
@@ -118,6 +119,8 @@ export function AdminDashboardView({
   const [statusTarget, setStatusTarget] = React.useState<AdminUserSummary | null>(
     null
   );
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
   const [emailDialogOpen, setEmailDialogOpen] = React.useState(false);
   const [emailTarget, setEmailTarget] = React.useState<
     "SINGLE" | "ALL_ACTIVE" | "ALL"
@@ -142,6 +145,17 @@ export function AdminDashboardView({
       return true;
     });
   }, [users, currentAdminId, searchQuery, roleFilter, statusFilter]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [searchQuery, roleFilter, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedUsers = filteredUsers.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const openEditDialog = (u: AdminUserSummary) => {
     setEditingUser(u);
@@ -406,7 +420,8 @@ export function AdminDashboardView({
               কোনো ব্যবহারকারী পাওয়া যায়নি।
             </div>
           ) : (
-            filteredUsers.map((u) => {
+            <>
+              {pagedUsers.map((u) => {
               const isSelf = u.id === currentAdminId;
               return (
                 <div
@@ -551,7 +566,19 @@ export function AdminDashboardView({
                   </div>
                 </div>
               );
-            })
+            })}
+              <PaginationControls
+                totalItems={filteredUsers.length}
+                page={safePage}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(n) => {
+                  setPageSize(n);
+                  setPage(1);
+                }}
+                useBengaliDigits={useBengaliDigits}
+              />
+            </>
           )}
         </CardContent>
       </Card>

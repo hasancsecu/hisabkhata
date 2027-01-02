@@ -10,6 +10,7 @@ import {
   ChartNoAxesCombined,
   Grid2x2,
   HandCoins,
+  Inbox,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -137,6 +138,7 @@ function ShellInner({
   const adminNavItems = React.useMemo(
     () => [
       { href: "/admin", label: "অ্যাডমিন প্যানেল", icon: ShieldCheck },
+      { href: "/admin/messages", label: "ব্যবহারকারীর বার্তা", icon: Inbox },
       { href: "/admin/email", label: "ইমেইল পাঠান", icon: Mail },
       { href: "/settings", label: "সেটিংস", icon: Settings },
     ],
@@ -416,7 +418,7 @@ function ShellInner({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border/90 bg-card/95 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.08)] backdrop-blur-md dark:bg-[#0e1218]/95 dark:shadow-[0_-4px_24px_-6px_rgba(0,0,0,0.45)] pb-safe md:hidden"
       >
         {isAdmin ? (
-          <div className="grid grid-cols-3 px-1">
+          <div className="grid grid-cols-4 px-1">
             {adminNavItems.map((item) => {
               const active = isActive(item.href);
               return (
