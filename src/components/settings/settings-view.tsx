@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { TransactionType } from "@prisma/client";
+import type { TransactionType, UserRole } from "@prisma/client";
 import {
   CheckCircle2,
   Download,
@@ -71,6 +71,7 @@ interface SettingsViewProps {
   user: {
     name: string;
     email: string;
+    role?: UserRole;
     timezone: string;
     currency: string;
     useBengaliDigits: boolean;
@@ -225,6 +226,7 @@ export function SettingsView({
     });
   };
 
+  const isAdmin = user.role === "ADMIN";
   const incomeCategories = categories.filter((c) => c.type === "INCOME");
   const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
 
@@ -233,7 +235,9 @@ export function SettingsView({
       <div>
         <h2 className="text-xl font-bold tracking-tight sm:text-2xl">সেটিংস</h2>
         <p className="text-xs text-muted-foreground sm:text-sm">
-          প্রোফাইল, থিম, সংখ্যা প্রদর্শন ও ক্যাটাগরি পরিচালনা করুন
+          {isAdmin
+            ? "প্রোফাইল, থিম ও সংখ্যা প্রদর্শন পরিচালনা করুন"
+            : "প্রোফাইল, থিম, সংখ্যা প্রদর্শন ও ক্যাটাগরি পরিচালনা করুন"}
         </p>
       </div>
 
@@ -353,7 +357,8 @@ export function SettingsView({
         </CardContent>
       </Card>
 
-      {/* Category Management */}
+      {/* Category Management (hidden for Admin) */}
+      {!isAdmin && (
       <Card>
         <CardHeader>
           <CardTitle>ক্যাটাগরি পরিচালনা</CardTitle>
@@ -595,6 +600,7 @@ export function SettingsView({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* PWA Install Card */}
       <Card>

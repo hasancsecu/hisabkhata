@@ -9,16 +9,20 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [categories, investmentCategories] = await Promise.all([
-    getUserCategories(user.id),
-    getUserInvestmentCategories(user.id),
-  ]);
+  const isAdmin = user.role === "ADMIN";
+  const [categories, investmentCategories] = isAdmin
+    ? [[], []]
+    : await Promise.all([
+        getUserCategories(user.id),
+        getUserInvestmentCategories(user.id),
+      ]);
 
   return (
     <SettingsView
       user={{
         name: user.name,
         email: user.email,
+        role: user.role,
         timezone: user.timezone,
         currency: user.currency,
         useBengaliDigits: user.useBengaliDigits,

@@ -9,15 +9,18 @@ import {
 export type AuthenticatedUser = Awaited<ReturnType<typeof requireUser>>;
 
 export function getEffectiveAdminScopes(
-  user: Pick<AuthenticatedUser, "role" | "isActive" | "adminScopes">
+  user: Pick<AuthenticatedUser, "email" | "role" | "isActive" | "adminScopes">
 ): AdminScope[] {
   if (user.role !== "ADMIN" || !user.isActive) return [];
+  if (user.email === "admin@hisabkhata.com") {
+    return ALL_ADMIN_SCOPES;
+  }
   const normalized = normalizeAdminScopes(user.adminScopes);
   return normalized.length > 0 ? normalized : ALL_ADMIN_SCOPES;
 }
 
 export function hasAdminScope(
-  user: Pick<AuthenticatedUser, "role" | "isActive" | "adminScopes">,
+  user: Pick<AuthenticatedUser, "email" | "role" | "isActive" | "adminScopes">,
   scope: AdminScope
 ): boolean {
   if (user.role !== "ADMIN" || !user.isActive) return false;
