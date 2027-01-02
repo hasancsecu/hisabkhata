@@ -174,7 +174,7 @@ export function BudgetsView({
 
       {isCurrentMonth && copyableToNextMonthCount > 0 && (
         <Card className="border-emerald-500/30 bg-emerald-500/5">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="space-y-0.5">
               <p className="text-sm font-semibold">
                 আগামী মাসে ({nextMonthLabel}) এই বাজেট যোগ করুন
@@ -206,8 +206,8 @@ export function BudgetsView({
       {items.length === 0 ? (
         <Card>
           <CardContent className="p-8 sm:p-10 text-center text-sm text-muted-foreground">
-            এই মাসে এখনো কোনো বাজেট সেট করা হয়নি। &ldquo;নতুন বাজেট&rdquo; বাটনে
-            ক্লিক করে ব্যয়ের সীমা নির্ধারণ করুন।
+            এই মাসে এখনো কোনো বাজেট সেট করা হয়নি। &ldquo;নতুন বাজেট&rdquo;
+            বাটনে ক্লিক করে ব্যয়ের সীমা নির্ধারণ করুন।
           </CardContent>
         </Card>
       ) : (
