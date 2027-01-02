@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { authorizeAdminAction } from "@/lib/admin-auth";
 import { ADMIN_SCOPES, normalizeAdminScopes } from "@/lib/admin-scopes";
@@ -282,6 +283,33 @@ const adminEmailSchema = z.object({
     .max(5000, "বার্তা সর্বোচ্চ ৫০০০ অক্ষরের হতে পারে"),
 });
 
+async function resolveAppOrigin(): Promise<string> {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (envUrl && /^https?:\/\//.test(envUrl) && !envUrl.includes("localhost")) {
+    return envUrl.replace(/\/$/, "");
+  }
+
+  const hdrs = await headers();
+  const origin = hdrs.get("origin");
+  if (origin && /^https?:\/\//.test(origin)) {
+    return origin.replace(/\/$/, "");
+  }
+
+  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
+  const proto =
+    hdrs.get("x-forwarded-proto") ??
+    (host?.includes("localhost") ? "http" : "https");
+  if (host) {
+    return `${proto}://${host}`;
+  }
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+
+  return "http://localhost:3000";
+}
+
 export async function sendAdminEmailAction(input: {
   target: "SINGLE" | "ALL_ACTIVE" | "ALL";
   userId?: string;
@@ -317,6 +345,7 @@ export async function sendAdminEmailAction(input: {
       return { ok: false, error: "কোনো প্রাপক পাওয়া যায়নি" };
     }
 
+    const appUrl = await resolveAppOrigin();
     let sent = 0;
     for (const r of recipients) {
       await sendAdminEmail({
@@ -324,6 +353,7 @@ export async function sendAdminEmailAction(input: {
         name: r.name,
         subject,
         message,
+        appUrl,
       });
       sent++;
     }
