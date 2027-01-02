@@ -69,7 +69,7 @@ export function TransactionsView({
   const { openTransactionDrawer } = useQuickAdd();
 
   const [typeFilter, setTypeFilter] = React.useState<"ALL" | TransactionType>(
-    initialTypeFilter
+    initialTypeFilter,
   );
 
   React.useEffect(() => {
@@ -77,11 +77,14 @@ export function TransactionsView({
     setPage(1);
   }, [initialTypeFilter]);
   const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
-  const [monthFilter, setMonthFilter] = React.useState<string>("");
+  const [monthFilter, setMonthFilter] = React.useState<string>(() =>
+    getCurrentMonthDhakaISO(),
+  );
   const [searchQuery, setSearchQuery] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
-  const [deleteTarget, setDeleteTarget] = React.useState<TransactionItem | null>(null);
+  const [deleteTarget, setDeleteTarget] =
+    React.useState<TransactionItem | null>(null);
   const [isDeleting, startDelete] = React.useTransition();
   const listTopRef = React.useRef<HTMLDivElement>(null);
 
@@ -89,7 +92,8 @@ export function TransactionsView({
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (typeFilter !== "ALL" && item.type !== typeFilter) return false;
-      if (categoryFilter !== "ALL" && item.categoryId !== categoryFilter) return false;
+      if (categoryFilter !== "ALL" && item.categoryId !== categoryFilter)
+        return false;
       if (monthFilter) {
         const d = new Date(item.occurredAt);
         const dhakaYm = new Intl.DateTimeFormat("en-CA", {
@@ -160,9 +164,12 @@ export function TransactionsView({
       {/* Header Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">সকল লেনদেন</h2>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            সকল লেনদেন
+          </h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            মোট {formatDigits(filteredItems.length, useBengaliDigits)}টি এন্ট্রি প্রদর্শিত হচ্ছে
+            মোট {formatDigits(filteredItems.length, useBengaliDigits)}টি এন্ট্রি
+            প্রদর্শিত হচ্ছে
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -189,7 +196,9 @@ export function TransactionsView({
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <Card className="border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-card dark:border-emerald-500/25 dark:bg-card dark:from-emerald-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
-            <div className="text-[11px] text-muted-foreground sm:text-xs">মোট আয়</div>
+            <div className="text-[11px] text-muted-foreground sm:text-xs">
+              মোট আয়
+            </div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-lg">
               {formatBDT(totals.income, useBengaliDigits)}
             </div>
@@ -197,7 +206,9 @@ export function TransactionsView({
         </Card>
         <Card className="border-rose-200/70 bg-gradient-to-br from-rose-50/80 to-card dark:border-rose-500/25 dark:bg-card dark:from-rose-500/[0.08] dark:via-card dark:to-card">
           <CardContent className="p-3 sm:p-4">
-            <div className="text-[11px] text-muted-foreground sm:text-xs">মোট ব্যয়</div>
+            <div className="text-[11px] text-muted-foreground sm:text-xs">
+              মোট ব্যয়
+            </div>
             <div className="mt-0.5 text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400 sm:text-lg">
               {formatBDT(totals.expense, useBengaliDigits)}
             </div>
@@ -205,13 +216,15 @@ export function TransactionsView({
         </Card>
         <Card>
           <CardContent className="p-3 sm:p-4">
-            <div className="text-[11px] text-muted-foreground sm:text-xs">নিট</div>
+            <div className="text-[11px] text-muted-foreground sm:text-xs">
+              নিট
+            </div>
             <div
               className={cn(
                 "mt-0.5 text-sm font-bold tabular-nums sm:text-lg",
                 totals.net >= 0
                   ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-rose-700 dark:text-rose-400"
+                  : "text-rose-700 dark:text-rose-400",
               )}
             >
               {formatBDT(totals.net, useBengaliDigits)}
@@ -238,7 +251,7 @@ export function TransactionsView({
                   "min-h-[38px] shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors",
                   typeFilter === chip.value
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
                 {chip.label}
@@ -283,7 +296,9 @@ export function TransactionsView({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: CATEGORY_FIXED_COLORS[cat.type] }}
+                        style={{
+                          backgroundColor: CATEGORY_FIXED_COLORS[cat.type],
+                        }}
                       />
                       <span>{cat.name}</span>
                     </span>
@@ -341,7 +356,7 @@ export function TransactionsView({
                             "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
                             isIncome
                               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400"
-                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400"
+                              : "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400",
                           )}
                         >
                           {isIncome ? (
@@ -352,7 +367,8 @@ export function TransactionsView({
                         </span>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold">
-                            {tx.categoryName ?? (isIncome ? "অন্যান্য আয়" : "অন্যান্য ব্যয়")}
+                            {tx.categoryName ??
+                              (isIncome ? "অন্যান্য আয়" : "অন্যান্য ব্যয়")}
                           </div>
                           <div className="text-xs text-muted-foreground">
                             {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
@@ -370,13 +386,16 @@ export function TransactionsView({
                             "text-base font-bold tabular-nums",
                             isIncome
                               ? "text-emerald-700 dark:text-emerald-400"
-                              : "text-rose-700 dark:text-rose-400"
+                              : "text-rose-700 dark:text-rose-400",
                           )}
                         >
                           {isIncome ? "+" : "-"}
                           {formatBDT(tx.amountMinor, useBengaliDigits)}
                         </div>
-                        <Badge variant={isIncome ? "income" : "expense"} className="mt-1">
+                        <Badge
+                          variant={isIncome ? "income" : "expense"}
+                          className="mt-1"
+                        >
                           {isIncome ? "আয়" : "ব্যয়"}
                         </Badge>
                       </div>
@@ -436,7 +455,10 @@ export function TransactionsView({
                   {paginatedItems.map((tx) => {
                     const isIncome = tx.type === "INCOME";
                     return (
-                      <tr key={tx.id} className="transition-colors hover:bg-secondary/30">
+                      <tr
+                        key={tx.id}
+                        className="transition-colors hover:bg-secondary/30"
+                      >
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                           {formatDhakaDate(tx.occurredAt, useBengaliDigits)}
                         </td>
@@ -466,7 +488,7 @@ export function TransactionsView({
                             "whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums",
                             isIncome
                               ? "text-emerald-700 dark:text-emerald-400"
-                              : "text-rose-700 dark:text-rose-400"
+                              : "text-rose-700 dark:text-rose-400",
                           )}
                         >
                           {isIncome ? "+" : "-"}
@@ -549,7 +571,10 @@ export function TransactionsView({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>বাতিল</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} disabled={isDeleting}>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+            >
               {isDeleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, মুছুন"}
             </AlertDialogAction>
           </AlertDialogFooter>
