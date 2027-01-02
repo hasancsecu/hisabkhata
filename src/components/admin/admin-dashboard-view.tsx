@@ -8,8 +8,10 @@ import {
   Eye,
   KeyRound,
   Loader2,
+  Mail,
   Pencil,
   Search,
+  Send,
   ShieldCheck,
   Trash2,
   Users,
@@ -20,6 +22,7 @@ import {
   adminResetUserPasswordAction,
   adminToggleUserStatusAction,
   adminUpdateUserAction,
+  sendAdminEmailAction,
 } from "@/actions/admin";
 import {
   AlertDialog,
@@ -58,6 +61,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   ADMIN_SCOPES,
   ADMIN_SCOPE_META,
@@ -85,6 +89,7 @@ export function AdminDashboardView({
 }: AdminDashboardViewProps) {
   const canWriteUsers = adminScopes.includes(ADMIN_SCOPES.USERS_WRITE);
   const canResetPassword = adminScopes.includes(ADMIN_SCOPES.USERS_PASSWORD);
+  const canEmailUsers = adminScopes.includes(ADMIN_SCOPES.USERS_EMAIL);
   const canDeleteUsers = adminScopes.includes(ADMIN_SCOPES.USERS_DELETE);
   const canViewSystem = adminScopes.includes(ADMIN_SCOPES.SYSTEM_READ);
 
@@ -110,6 +115,13 @@ export function AdminDashboardView({
   const [deleteTarget, setDeleteTarget] = React.useState<AdminUserSummary | null>(
     null
   );
+  const [emailDialogOpen, setEmailDialogOpen] = React.useState(false);
+  const [emailTarget, setEmailTarget] = React.useState<
+    "SINGLE" | "ALL_ACTIVE" | "ALL"
+  >("ALL_ACTIVE");
+  const [emailUser, setEmailUser] = React.useState<AdminUserSummary | null>(null);
+  const [emailSubject, setEmailSubject] = React.useState("");
+  const [emailMessage, setEmailMessage] = React.useState("");
   const [isPending, startTransition] = React.useTransition();
 
   const filteredUsers = React.useMemo(() => {
@@ -208,6 +220,37 @@ export function AdminDashboardView({
     });
   };
 
+  const openEmailDialog = (user: AdminUserSummary | null) => {
+    if (user) {
+      setEmailTarget("SINGLE");
+      setEmailUser(user);
+    } else {
+      setEmailTarget("ALL_ACTIVE");
+      setEmailUser(null);
+    }
+    setEmailSubject("");
+    setEmailMessage("");
+    setEmailDialogOpen(true);
+  };
+
+  const handleSendEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await sendAdminEmailAction({
+        target: emailTarget,
+        userId: emailTarget === "SINGLE" ? emailUser?.id : undefined,
+        subject: emailSubject,
+        message: emailMessage,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "ইমেইল পাঠানো হয়েছে");
+      setEmailDialogOpen(false);
+    });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -220,12 +263,24 @@ export function AdminDashboardView({
             সকল ব্যবহারকারীর তথ্য, রোল, স্কোপ এবং হিসাব পরিচালনা করুন
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {adminScopes.map((scope) => (
-            <Badge key={scope} variant="outline" className="text-[11px]">
-              {scope}
-            </Badge>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {canEmailUsers && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openEmailDialog(null)}
+            >
+              <Mail className="h-4 w-4" />
+              <span>ব্যবহারকারীদের ইমেইল</span>
+            </Button>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {adminScopes.map((scope) => (
+              <Badge key={scope} variant="outline" className="text-[11px]">
+                {scope}
+              </Badge>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -458,6 +513,19 @@ export function AdminDashboardView({
                         <KeyRound className="h-3.5 w-3.5" />
                       </Button>
                     )}
+                    {canEmailUsers && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
+                        aria-label="ইমেইল পাঠান"
+                        title="ইমেইল পাঠান"
+                        onClick={() => openEmailDialog(u)}
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                     {canDeleteUsers && !isSelf && (
                       <Button
                         type="button"
@@ -641,6 +709,79 @@ export function AdminDashboardView({
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>পাসওয়ার্ড সেট করুন</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Send Email Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>ব্যবহারকারীকে ইমেইল পাঠান</DialogTitle>
+            <DialogDescription>
+              {emailTarget === "SINGLE" && emailUser
+                ? `প্রাপক: ${emailUser.name} (${emailUser.email})`
+                : "Gmail SMTP (Nodemailer) ব্যবহার করে ইমেইল পাঠানো হবে"}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSendEmail} className="space-y-4">
+            {emailTarget !== "SINGLE" && (
+              <div className="space-y-1.5">
+                <Label>প্রাপক গ্রুপ</Label>
+                <Select
+                  value={emailTarget}
+                  onValueChange={(v) =>
+                    setEmailTarget(v as "ALL_ACTIVE" | "ALL")
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL_ACTIVE">সকল সক্রিয় ব্যবহারকারী</SelectItem>
+                    <SelectItem value="ALL">সকল ব্যবহারকারী (স্থগিতসহ)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-email-subject">বিষয়</Label>
+              <Input
+                id="admin-email-subject"
+                placeholder="যেমন: গুরুত্বপূর্ণ নোটিশ"
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-email-message">বার্তা</Label>
+              <Textarea
+                id="admin-email-message"
+                rows={5}
+                placeholder="আপনার বার্তা লিখুন..."
+                value={emailMessage}
+                onChange={(e) => setEmailMessage(e.target.value)}
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEmailDialogOpen(false)}
+              >
+                বাতিল
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                <span>ইমেইল পাঠান</span>
               </Button>
             </DialogFooter>
           </form>

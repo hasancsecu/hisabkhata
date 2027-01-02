@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authorizeAdminAction } from "@/lib/admin-auth";
 import { ADMIN_SCOPES, normalizeAdminScopes } from "@/lib/admin-scopes";
 import { hashPassword } from "@/lib/auth";
+import { sendAdminEmail } from "@/lib/mail";
 import {
   revalidateBudgets,
   revalidateDues,
@@ -263,5 +264,81 @@ export async function adminDeleteUserRecordAction(input: {
   } catch (err) {
     console.error("adminDeleteUserRecordAction error:", err);
     return { ok: false, error: "রেকর্ডটি মুছে ফেলা যায়নি" };
+  }
+}
+
+const adminEmailSchema = z.object({
+  target: z.enum(["SINGLE", "ALL_ACTIVE", "ALL"]),
+  userId: z.string().optional(),
+  subject: z
+    .string()
+    .trim()
+    .min(2, "ইমেইলের বিষয় লিখুন")
+    .max(150, "বিষয় সর্বোচ্চ ১৫০ অক্ষরের হতে পারে"),
+  message: z
+    .string()
+    .trim()
+    .min(2, "বার্তা লিখুন")
+    .max(5000, "বার্তা সর্বোচ্চ ৫০০০ অক্ষরের হতে পারে"),
+});
+
+export async function sendAdminEmailAction(input: {
+  target: "SINGLE" | "ALL_ACTIVE" | "ALL";
+  userId?: string;
+  subject: string;
+  message: string;
+}): Promise<ActionResult<{ sent: number }>> {
+  const auth = await authorizeAdminAction(ADMIN_SCOPES.USERS_EMAIL);
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = adminEmailSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "সঠিক তথ্য দিন",
+      fieldErrors: extractFieldErrors(parsed.error),
+    };
+  }
+
+  const { target, userId, subject, message } = parsed.data;
+
+  try {
+    const recipients = await prisma.user.findMany({
+      where:
+        target === "SINGLE"
+          ? { id: userId ?? "" }
+          : target === "ALL_ACTIVE"
+            ? { isActive: true, role: "USER" }
+            : { role: "USER" },
+      select: { email: true, name: true },
+    });
+
+    if (recipients.length === 0) {
+      return { ok: false, error: "কোনো প্রাপক পাওয়া যায়নি" };
+    }
+
+    let sent = 0;
+    for (const r of recipients) {
+      await sendAdminEmail({
+        to: r.email,
+        name: r.name,
+        subject,
+        message,
+      });
+      sent++;
+    }
+
+    return {
+      ok: true,
+      message: `${sent}টি ইমেইল সফলভাবে পাঠানো হয়েছে`,
+      data: { sent },
+    };
+  } catch (err) {
+    console.error("sendAdminEmailAction error:", err);
+    return {
+      ok: false,
+      error:
+        "ইমেইল পাঠানো যায়নি। GMAIL_USER ও GMAIL_APP_PASSWORD কনফিগারেশন যাচাই করুন।",
+    };
   }
 }

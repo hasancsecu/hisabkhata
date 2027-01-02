@@ -126,29 +126,32 @@ function ShellInner({
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   const isAdmin = user.role === "ADMIN";
+  const adminNavItems = React.useMemo(
+    () => [
+      { href: "/admin", label: "অ্যাডমিন প্যানেল", icon: ShieldCheck },
+      { href: "/settings", label: "সেটিংস", icon: Settings },
+    ],
+    []
+  );
   const toolsNavItems = React.useMemo(
-    () =>
-      isAdmin
-        ? [
-            ...TOOLS_NAV_ITEMS,
-            { href: "/admin", label: "অ্যাডমিন প্যানেল", icon: ShieldCheck },
-          ]
-        : [...TOOLS_NAV_ITEMS],
-    [isAdmin]
+    () => (isAdmin ? adminNavItems : [...TOOLS_NAV_ITEMS]),
+    [isAdmin, adminNavItems]
   );
   const allNavItems = React.useMemo(
-    () => [...PRIMARY_NAV_ITEMS, ...toolsNavItems],
-    [toolsNavItems]
+    () => (isAdmin ? adminNavItems : [...PRIMARY_NAV_ITEMS, ...TOOLS_NAV_ITEMS]),
+    [isAdmin, adminNavItems]
   );
   const mobileMoreItems = React.useMemo(
     () => [
       { href: "/reports", label: "রিপোর্ট", icon: BarChart3 },
-      ...toolsNavItems,
+      ...TOOLS_NAV_ITEMS,
     ],
-    [toolsNavItems]
+    []
   );
 
-  const activeNav = allNavItems.find((n) => isActive(n.href)) ?? PRIMARY_NAV_ITEMS[0];
+  const activeNav =
+    allNavItems.find((n) => isActive(n.href)) ??
+    (isAdmin ? adminNavItems[0] : PRIMARY_NAV_ITEMS[0]);
   const isMoreActive = mobileMoreItems.some((n) => isActive(n.href));
   const userInitial = (user.name.trim().charAt(0) || "হ").toUpperCase();
 
@@ -195,45 +198,48 @@ function ShellInner({
           </div>
         )}
 
-        <div className="px-3 pt-4">
-          <Button
-            onClick={openChooser}
-            className={cn("w-full shadow-sm", collapsed ? "px-0 justify-center" : "justify-center")}
-            aria-label="নতুন এন্ট্রি যোগ করুন"
-          >
-            <Plus className="h-5 w-5" />
-            {!collapsed && <span>নতুন এন্ট্রি</span>}
-          </Button>
-        </div>
+        {!isAdmin && (
+          <div className="px-3 pt-4">
+            <Button
+              onClick={openChooser}
+              className={cn("w-full shadow-sm", collapsed ? "px-0 justify-center" : "justify-center")}
+              aria-label="নতুন এন্ট্রি যোগ করুন"
+            >
+              <Plus className="h-5 w-5" />
+              {!collapsed && <span>নতুন এন্ট্রি</span>}
+            </Button>
+          </div>
+        )}
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="প্রধান মেনু">
-          {PRIMARY_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                title={collapsed ? item.label : undefined}
-                className={cn(
-                  "flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                  collapsed && "justify-center px-0",
-                  active
-                    ? "bg-accent text-accent-foreground font-semibold"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
+          {!isAdmin &&
+            PRIMARY_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  title={collapsed ? item.label : undefined}
+                  className={cn(
+                    "flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                    collapsed && "justify-center px-0",
+                    active
+                      ? "bg-accent text-accent-foreground font-semibold"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              );
+            })}
 
-          <div className="pt-3">
+          <div className={cn(!isAdmin && "pt-3")}>
             {!collapsed && (
               <p className="px-3 pb-1 text-[11px] font-semibold text-muted-foreground/80">
-                পরিকল্পনা ও টুলস
+                {isAdmin ? "অ্যাডমিন মেনু" : "পরিকল্পনা ও টুলস"}
               </p>
             )}
             <div className="space-y-1">
@@ -383,21 +389,50 @@ function ShellInner({
       </div>
 
       {/* Floating Action Button (Compact circular thumb-zone FAB on Mobile) */}
-      <button
-        type="button"
-        onClick={openChooser}
-        aria-label="নতুন এন্ট্রি যোগ করুন"
-        title="নতুন এন্ট্রি যোগ করুন"
-        className="fixed bottom-[78px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-emerald-900/25 ring-1 ring-white/15 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_8px_24px_-4px_rgba(16,185,129,0.5)] mb-safe md:hidden"
-      >
-        <Plus className="h-5 w-5 stroke-[2.5]" />
-      </button>
+      {!isAdmin && (
+        <button
+          type="button"
+          onClick={openChooser}
+          aria-label="নতুন এন্ট্রি যোগ করুন"
+          title="নতুন এন্ট্রি যোগ করুন"
+          className="fixed bottom-[78px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-emerald-900/25 ring-1 ring-white/15 transition-transform active:scale-95 hover:bg-primary/90 dark:shadow-[0_8px_24px_-4px_rgba(16,185,129,0.5)] mb-safe md:hidden"
+        >
+          <Plus className="h-5 w-5 stroke-[2.5]" />
+        </button>
+      )}
 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="মোবাইল নেভিগেশন"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border/90 bg-card/95 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.08)] backdrop-blur-md dark:bg-[#0e1218]/95 dark:shadow-[0_-4px_24px_-6px_rgba(0,0,0,0.45)] pb-safe md:hidden"
       >
+        {isAdmin ? (
+          <div className="grid grid-cols-2 px-1">
+            {adminNavItems.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 pb-1.5 pt-2 text-[11px] transition-transform active:scale-95",
+                    active
+                      ? "text-primary"
+                      : "text-muted-foreground/85 hover:text-foreground"
+                  )}
+                >
+                  <MobileNavItemContent
+                    icon={item.icon}
+                    label={item.label}
+                    active={active}
+                  />
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
         <div className="grid grid-cols-5 px-1">
           {MOBILE_PRIMARY_ITEMS.map((item) => {
             const active = isActive(item.href);
@@ -440,6 +475,7 @@ function ShellInner({
             />
           </button>
         </div>
+        )}
       </nav>
 
       {/* Mobile "আরও" Sheet */}

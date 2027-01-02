@@ -62,7 +62,10 @@ export function GlobalSearch({
   const quickNav = React.useMemo(
     () =>
       isAdmin
-        ? [...QUICK_NAV, { href: "/admin", label: "অ্যাডমিন প্যানেল" }]
+        ? [
+            { href: "/admin", label: "অ্যাডমিন প্যানেল" },
+            { href: "/settings", label: "সেটিংস" },
+          ]
         : QUICK_NAV,
     [isAdmin]
   );

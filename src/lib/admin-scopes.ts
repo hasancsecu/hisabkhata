@@ -2,6 +2,7 @@ export const ADMIN_SCOPES = {
   USERS_READ: "users:read",
   USERS_WRITE: "users:write",
   USERS_PASSWORD: "users:password",
+  USERS_EMAIL: "users:email",
   USERS_DATA: "users:data",
   USERS_DELETE: "users:delete",
   SYSTEM_READ: "system:read",
@@ -13,6 +14,7 @@ export const ALL_ADMIN_SCOPES: AdminScope[] = [
   ADMIN_SCOPES.USERS_READ,
   ADMIN_SCOPES.USERS_WRITE,
   ADMIN_SCOPES.USERS_PASSWORD,
+  ADMIN_SCOPES.USERS_EMAIL,
   ADMIN_SCOPES.USERS_DATA,
   ADMIN_SCOPES.USERS_DELETE,
   ADMIN_SCOPES.SYSTEM_READ,
@@ -33,6 +35,10 @@ export const ADMIN_SCOPE_META: Record<
   [ADMIN_SCOPES.USERS_PASSWORD]: {
     label: "পাসওয়ার্ড রিসেট (users:password)",
     description: "ব্যবহারকারীদের পাসওয়ার্ড পরিবর্তন বা রিসেট করতে পারবেন",
+  },
+  [ADMIN_SCOPES.USERS_EMAIL]: {
+    label: "ইমেইল পাঠানো (users:email)",
+    description: "ব্যবহারকারীদের ব্যক্তিগত বা গণ-ইমেইল পাঠাতে পারবেন",
   },
   [ADMIN_SCOPES.USERS_DATA]: {
     label: "ডেটা নিয়ন্ত্রণ (users:data)",

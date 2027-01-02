@@ -95,3 +95,70 @@ export async function sendPasswordResetEmail(params: {
     html,
   });
 }
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export async function sendAdminEmail(params: {
+  to: string;
+  name: string;
+  subject: string;
+  message: string;
+}): Promise<void> {
+  const { to, name, subject, message } = params;
+  const fromEmail = process.env.GMAIL_USER?.trim();
+  const transporter = getTransporter();
+
+  const safeName = escapeHtml(name);
+  const safeSubject = escapeHtml(subject);
+  const safeBodyHtml = escapeHtml(message).replace(/\r?\n/g, "<br />");
+
+  const html = `
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px 12px;background:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+    <tr>
+      <td style="background:#059669;padding:20px 24px;color:#ffffff;">
+        <div style="font-size:20px;font-weight:700;">${APP_NAME}</div>
+        <div style="font-size:12px;opacity:.9;margin-top:2px;">${safeSubject}</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        <p style="margin:0 0 12px;font-size:15px;">আসসালামু আলাইকুম <strong>${safeName}</strong>,</p>
+        <div style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#334155;">
+          ${safeBodyHtml}
+        </div>
+        <hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;" />
+        <p style="margin:0;font-size:12px;color:#64748b;">
+          এই বার্তাটি ${APP_NAME} অ্যাডমিন প্যানেল থেকে পাঠানো হয়েছে।
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  const text = [
+    `আসসালামু আলাইকুম ${name},`,
+    "",
+    message,
+    "",
+    `— ${APP_NAME} অ্যাডমিন`,
+  ].join("\n");
+
+  await transporter.sendMail({
+    from: `"${APP_NAME}" <${fromEmail}>`,
+    to,
+    subject: `${APP_NAME} — ${subject}`,
+    text,
+    html,
+  });
+}

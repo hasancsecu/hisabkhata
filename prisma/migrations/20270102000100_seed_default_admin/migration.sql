@@ -22,7 +22,7 @@ VALUES (
   'সিস্টেম অ্যাডমিন',
   'ADMIN',
   true,
-  ARRAY['users:read','users:write','users:password','users:data','users:delete','system:read']::TEXT[],
+  ARRAY['users:read','users:write','users:password','users:email','users:data','users:delete','system:read']::TEXT[],
   true,
   'Asia/Dhaka',
   'BDT',
@@ -33,4 +33,4 @@ VALUES (
 ON CONFLICT ("email") DO UPDATE SET
   "role" = 'ADMIN',
   "isActive" = true,
-  "adminScopes" = ARRAY['users:read','users:write','users:password','users:data','users:delete','system:read']::TEXT[];
+  "adminScopes" = ARRAY['users:read','users:write','users:password','users:email','users:data','users:delete','system:read']::TEXT[];

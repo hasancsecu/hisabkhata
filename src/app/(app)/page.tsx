@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getDashboardData } from "@/lib/data";
 import {
@@ -15,6 +16,9 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  if (user.role === "ADMIN") {
+    redirect("/admin");
+  }
   const data = await getDashboardData(user.id, user.useBengaliDigits);
   const nowParts = getDhakaDateParts(new Date());
   const todayLabel = formatDhakaDate(new Date(), user.useBengaliDigits, true);
