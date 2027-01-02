@@ -147,25 +147,19 @@ export async function sendAdminEmail(params: {
         <div style="margin:0 0 22px;padding:16px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;line-height:1.75;color:#334155;">
           ${safeBodyHtml}
         </div>
-        <p style="margin:0 0 14px;text-align:center;">
+        <p style="margin:0;text-align:center;">
           <a href="${safeAppUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 28px;border-radius:10px;">
             ${APP_NAME} অ্যাপ খুলুন
           </a>
-        </p>
-        <p style="margin:0;text-align:center;font-size:12px;color:#64748b;">
-          লিংক: <a href="${safeAppUrl}" style="color:#059669;text-decoration:underline;word-break:break-all;">${safeAppUrl}</a>
         </p>
       </td>
     </tr>
 
     <!-- Footer -->
     <tr>
-      <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 28px;text-align:center;">
-        <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
-          এই বার্তাটি ${APP_NAME} অ্যাডমিন প্যানেল থেকে পাঠানো হয়েছে।
-        </p>
+      <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;text-align:center;">
         <p style="margin:0;font-size:11px;color:#94a3b8;">
-          © ${year} ${APP_NAME} · <a href="${safeAppUrl}" style="color:#059669;text-decoration:none;">${safeAppUrl}</a>
+          © ${year} ${APP_NAME}
         </p>
       </td>
     </tr>
