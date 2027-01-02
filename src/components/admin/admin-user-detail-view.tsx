@@ -61,6 +61,7 @@ export function AdminUserDetailView({
   const canWriteUsers = adminScopes.includes(ADMIN_SCOPES.USERS_WRITE);
   const canManageData = adminScopes.includes(ADMIN_SCOPES.USERS_DATA);
 
+  const [statusConfirmOpen, setStatusConfirmOpen] = React.useState(false);
   const [deleteRecord, setDeleteRecord] = React.useState<{
     type: AdminManagedRecordType;
     id: string;
@@ -68,7 +69,7 @@ export function AdminUserDetailView({
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
-  const handleToggleStatus = () => {
+  const handleConfirmToggleStatus = () => {
     startTransition(async () => {
       const res = await adminToggleUserStatusAction(user.id, !user.isActive);
       if (!res.ok) toast.error(res.error);
@@ -76,6 +77,7 @@ export function AdminUserDetailView({
         toast.success(res.message ?? "অবস্থা পরিবর্তন হয়েছে");
         router.refresh();
       }
+      setStatusConfirmOpen(false);
     });
   };
 
@@ -136,7 +138,7 @@ export function AdminUserDetailView({
             variant="outline"
             size="sm"
             disabled={isPending}
-            onClick={handleToggleStatus}
+            onClick={() => setStatusConfirmOpen(true)}
           >
             {user.isActive ? (
               <>
@@ -561,6 +563,46 @@ export function AdminUserDetailView({
           </Card>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog
+        open={statusConfirmOpen}
+        onOpenChange={setStatusConfirmOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {user.isActive
+                ? "ব্যবহারকারীকে স্থগিত করবেন?"
+                : "ব্যবহারকারীকে সক্রিয় করবেন?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {user.isActive
+                ? `“${user.name}” (${user.email}) স্থগিত করলে তিনি আর লগইন বা অ্যাপ ব্যবহার করতে পারবেন না।`
+                : `“${user.name}” (${user.email}) পুনরায় সক্রিয় করলে তিনি আবার লগইন করতে পারবেন।`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmToggleStatus}
+              disabled={isPending}
+              className={
+                user.isActive
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+              }
+            >
+              {isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : user.isActive ? (
+                "হ্যাঁ, স্থগিত করুন"
+              ) : (
+                "হ্যাঁ, সক্রিয় করুন"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={!!deleteRecord}

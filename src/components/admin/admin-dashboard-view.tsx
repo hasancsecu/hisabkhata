@@ -115,6 +115,9 @@ export function AdminDashboardView({
   const [deleteTarget, setDeleteTarget] = React.useState<AdminUserSummary | null>(
     null
   );
+  const [statusTarget, setStatusTarget] = React.useState<AdminUserSummary | null>(
+    null
+  );
   const [emailDialogOpen, setEmailDialogOpen] = React.useState(false);
   const [emailTarget, setEmailTarget] = React.useState<
     "SINGLE" | "ALL_ACTIVE" | "ALL"
@@ -127,6 +130,7 @@ export function AdminDashboardView({
   const filteredUsers = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
+      if (u.id === currentAdminId) return false;
       if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
       if (statusFilter === "ACTIVE" && !u.isActive) return false;
       if (statusFilter === "SUSPENDED" && u.isActive) return false;
@@ -137,7 +141,7 @@ export function AdminDashboardView({
       }
       return true;
     });
-  }, [users, searchQuery, roleFilter, statusFilter]);
+  }, [users, currentAdminId, searchQuery, roleFilter, statusFilter]);
 
   const openEditDialog = (u: AdminUserSummary) => {
     setEditingUser(u);
@@ -183,11 +187,16 @@ export function AdminDashboardView({
     });
   };
 
-  const handleToggleStatus = (u: AdminUserSummary) => {
+  const handleConfirmToggleStatus = () => {
+    if (!statusTarget) return;
     startTransition(async () => {
-      const res = await adminToggleUserStatusAction(u.id, !u.isActive);
+      const res = await adminToggleUserStatusAction(
+        statusTarget.id,
+        !statusTarget.isActive
+      );
       if (!res.ok) toast.error(res.error);
       else toast.success(res.message ?? "অবস্থা পরিবর্তন হয়েছে");
+      setStatusTarget(null);
     });
   };
 
@@ -481,7 +490,7 @@ export function AdminDashboardView({
                         variant="ghost"
                         disabled={isPending}
                         className="h-8 px-2.5 text-xs"
-                        onClick={() => handleToggleStatus(u)}
+                        onClick={() => setStatusTarget(u)}
                       >
                         {u.isActive ? (
                           <>
@@ -787,6 +796,47 @@ export function AdminDashboardView({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Enable / Disable User Confirmation */}
+      <AlertDialog
+        open={!!statusTarget}
+        onOpenChange={(o) => !o && setStatusTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {statusTarget?.isActive
+                ? "ব্যবহারকারীকে স্থগিত করবেন?"
+                : "ব্যবহারকারীকে সক্রিয় করবেন?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusTarget?.isActive
+                ? `“${statusTarget?.name}” (${statusTarget?.email}) স্থগিত করলে তিনি আর লগইন বা অ্যাপ ব্যবহার করতে পারবেন না।`
+                : `“${statusTarget?.name}” (${statusTarget?.email}) পুনরায় সক্রিয় করলে তিনি আবার লগইন করতে পারবেন।`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmToggleStatus}
+              disabled={isPending}
+              className={
+                statusTarget?.isActive
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+              }
+            >
+              {isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : statusTarget?.isActive ? (
+                "হ্যাঁ, স্থগিত করুন"
+              ) : (
+                "হ্যাঁ, সক্রিয় করুন"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete User Confirmation */}
       <AlertDialog
