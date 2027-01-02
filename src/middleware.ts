@@ -44,7 +44,7 @@ export async function middleware(request: NextRequest) {
   const isPublicAuthPage = PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
-  const { authenticated, role } = await getSessionRole(request);
+  const { authenticated } = await getSessionRole(request);
 
   if (pathname.startsWith("/api/")) {
     if (!authenticated) {
@@ -69,13 +69,6 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set("next", pathname);
     }
     return NextResponse.redirect(loginUrl);
-  }
-
-  if (
-    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
-    role !== "ADMIN"
-  ) {
-    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();
